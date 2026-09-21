@@ -3,7 +3,7 @@ layout: page
 title: Hyshock++
 description: A solver for the chemistry relaxation equations, in high-temperature post-shock conditions.
 img: assets/img/projects/hyshock++/thumbnail.png
-importance: 2
+importance: 4
 category: miscellaneous
 ---
 
