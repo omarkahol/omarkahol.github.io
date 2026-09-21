@@ -24,13 +24,24 @@ hr {
 }
 
 table {
+  width: 100%;
+  margin: 1.5rem 0;
+  border-collapse: collapse;
+
   td,
   th {
     font-size: 1rem;
+    padding: 0.65rem 0.85rem;
+    vertical-align: middle;
   }
 
   th {
     font-weight: bold;
+    border-bottom: 2px solid var(--global-divider-color);
+  }
+
+  td {
+    border-top: 1px solid var(--global-divider-color);
   }
 }
 
@@ -630,6 +641,7 @@ footer.sticky-bottom {
     margin-top: 2rem;
     margin-bottom: 1rem;
     text-align: right;
+    text-transform: uppercase;
   }
 }
 

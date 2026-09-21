@@ -3,7 +3,7 @@ layout: page
 title: CMP++
 description: A C++ library for Bayesian calibration of computer codes, with practical workflows for full, sequential, and modular inference.
 img: assets/img/projects/cmp/logo.png
-importance: 1
+importance: 5
 category: phd
 ---
 
@@ -14,7 +14,7 @@ category: phd
   </a>
 </div>
 
----
+---©
 
 CMP++ is a C++ library used to perform the Bayesian calibration of deterministic computer models in the presence of measurement and model-form errors. It implements complete, sequential, and modular workflows so users can balance statistical rigor and computational cost depending on the application.
 
