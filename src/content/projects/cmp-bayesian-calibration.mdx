@@ -1,0 +1,149 @@
+---
+title: "CMP++: Uncertainty Quantification, Surrogates & Calibration in C++"
+subtitle: "A modular C++20/Python library for Gaussian Processes, Sobol sensitivity, Bayesian optimization, and MCMC, demonstrated on transonic SU2 CFD"
+summary: "An engineering-grade UQ and surrogate modeling toolkit built in C++20 with Python bindings, showcased on a 2D transonic NACA0012 aerodynamic study using SU2_CFD."
+category: "ML & Uncertainty Quantification"
+tags: ["C++20", "Python", "SU2 CFD", "Gaussian Processes", "Sobol", "MCMC"]
+featured: true
+status: "published"
+year: "2024–2026"
+repoUrl: "https://github.com/omarkahol/cmp"
+demoUrl: "https://omarkahol.github.io/cmp/"
+paperUrl: "https://dx.doi.org/10.1115/1.4071071"
+metrics:
+  - label: "Surrogate Accuracy (SU2)"
+    value: "R² = 0.9996"
+  - label: "GP Inference Speed"
+    value: "3.5 µs/eval"
+  - label: "15k MCMC Samples"
+    value: "48 ms"
+  - label: "Core Stack"
+    value: "C++20 · Eigen · NLopt"
+---
+
+import CmpExplorer from '../../components/CmpExplorer.astro';
+
+## Overview
+
+High-fidelity physics solvers (CFD, FEM, multiphysics) are too expensive to call thousands of times inside design optimization, global sensitivity studies, or Bayesian inverse problems.
+
+**`CMP++`** is a C++20 numerical library with OpenMP parallelism and Python bindings, built to wrap deterministic simulators in fast, uncertainty-aware probabilistic workflows.
+
+---
+
+## Inside `CMP++`
+
+The library provides composable modules for end-to-end engineering uncertainty quantification:
+
+<div class="grid-2" style="margin: 1.5rem 0;">
+  <div class="card">
+    <h3>Surrogate Modeling &amp; Mixtures</h3>
+    <p style="margin: 0; font-size: 0.92rem;">
+      Scalar and multi-output <strong>Gaussian Processes</strong> (<code>gp.h</code>, <code>multi_gp.h</code>) with composable ARD kernels, <strong>Polynomial Chaos Expansions</strong> (<code>poly.h</code>), and clustered mixture-of-experts surrogates (<code>cluster.h</code>, <code>model_cluster.h</code>) for discontinuous regimes.
+    </p>
+  </div>
+  <div class="card">
+    <h3>Global Sensitivity Analysis</h3>
+    <p style="margin: 0; font-size: 0.92rem;">
+      <strong>Sobol–Saltelli</strong> variance-based indices (<code>sobol.h</code>) using scrambled Sobol sequences (<code>grid.h</code>), computing first-order, second-order interaction, and total-effect indices with bootstrap confidence intervals.
+    </p>
+  </div>
+  <div class="card">
+    <h3>Bayesian Inference &amp; Sampling</h3>
+    <p style="margin: 0; font-size: 0.92rem;">
+      Delayed-Rejection Adaptive Metropolis <strong>MCMC</strong> (<code>mcmc.h</code>), <strong>Hamiltonian Monte Carlo</strong> (<code>hmc.h</code>), KDE density estimation, and Complete MAP calibration under model discrepancy.
+    </p>
+  </div>
+  <div class="card">
+    <h3>Optimization &amp; Python Bindings</h3>
+    <p style="margin: 0; font-size: 0.92rem;">
+      <strong>Bayesian Optimization</strong> and NLopt wrappers (<code>optimization.h</code>) alongside GIL-released <strong>Python bindings</strong> (<code>bindings.cpp</code>) for running multi-threaded chains and integrating with CAE pipelines.
+    </p>
+  </div>
+</div>
+
+```cpp
+// Fit a 2D ARD Gaussian Process in CMP++ and compute Sobol indices
+auto kernel = cmp::covariance::Constant::make(0)
+            * cmp::covariance::SquaredExponential::make(1, 0)
+            * cmp::covariance::SquaredExponential::make(2, 1);
+
+cmp::gp::GaussianProcess gp;
+gp.set(kernel, cmp::mean::Constant::make(3), par0, 1e-6);
+gp.fit(X_train, y_cd, lb, ub, cmp::gp::MLE, nlopt::algorithm::LN_SBPLX, 1e-6);
+
+cmp::sobol::SobolSaltelli sobol;
+auto [mean_idx, var_idx] = sobol.computeWithBootstrap(Y_grid, 30, 42);
+```
+
+---
+
+## Case Study: Transonic NACA0012 (`SU2_CFD` × `CMP++`)
+
+To demonstrate `CMP++` on a concrete aerospace workflow, we coupled it with **`SU2_CFD`** solving 2D inviscid compressible Euler flow around a **NACA0012** airfoil across the transonic envelope:
+
+$$M_\infty \in [0.65, 0.85], \qquad \alpha \in [0.0^\circ, 4.0^\circ]$$
+
+As freestream Mach crosses the critical threshold, a supersonic pocket forms on the upper surface and terminates in a normal shock wave, causing wave drag $C_D$ to increase by more than **100×** between subsonic cruise and strong-shock regimes.
+
+<figure style="margin: 1.75rem 0;">
+  <img src="/images/projects/cmp/su2_mach_regimes.png" alt="SU2 Mach number contours across subsonic, transonic onset, and strong shock regimes" />
+  <figcaption>
+    Real <code>SU2_CFD</code> Euler Mach contours around NACA0012 (dashed white line: <i>M</i> = 1.0 sonic boundary).
+    <a href="/images/projects/cmp/su2_mach_regimes.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+  </figcaption>
+</figure>
+
+### 1. Real-Data Surrogate Explorer
+
+We ran **24 Latin Hypercube `SU2_CFD` training simulations** and **6 held-out validation runs**, then trained 2D ARD Gaussian Processes in `CMP++` for Lift ($C_L$) and Drag ($C_D$). Adjust the Angle of Attack below to inspect the `CMP++` GP predictions, ±2σ uncertainty bands, and nearby `SU2_CFD` runs:
+
+<CmpExplorer />
+
+### 2. Surrogate Surface & Out-of-Sample Validation
+
+Once trained, `CMP++` evaluates **625 operating points in 2.16 ms** (`3.5 µs/eval`), achieving **$R^2 = 0.9999$ on $C_L$** and **$R^2 = 0.9996$ on $C_D$** across the 6 held-out `SU2_CFD` validation runs.
+
+<figure style="margin: 1.75rem 0;">
+  <img src="/images/projects/cmp/cmp_surrogate_surface.svg" alt="CMP++ GP drag response surface and out-of-sample SU2 validation parity plot" />
+  <figcaption>
+    Left: <code>CMP++</code> GP drag surface <i>C</i><sub>D</sub>(<i>M</i><sub>∞</sub>, α) with 24 training and 6 validation <code>SU2_CFD</code> points. Right: Held-out parity plot with ±2σ credible bars.
+    <a href="/images/projects/cmp/cmp_surrogate_surface.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+  </figcaption>
+</figure>
+
+### 3. Global Sensitivity Analysis (`sobol.h`)
+
+Using `cmp::sobol::SobolSaltelli` with scrambled Sobol sequences and 30 bootstrap replicates, we quantify how each input drives aerodynamic variance:
+- **Lift ($C_L$)** is governed almost entirely by Angle of Attack ($\alpha$), with minimal Mach sensitivity.
+- **Drag ($C_D$)** is jointly driven by **both Mach number and $\alpha$**, reflecting nonlinear shock-strength coupling.
+
+<figure style="margin: 1.75rem 0;">
+  <img src="/images/projects/cmp/cmp_sobol_sensitivity.svg" alt="Sobol sensitivity indices for Lift and Drag computed with CMP++" />
+  <figcaption>
+    First-order (<i>S</i><sub>1</sub>) and total-effect (<i>S</i><sub>T</sub>) Sobol indices with bootstrap error bars computed by <code>CMP++</code>.
+    <a href="/images/projects/cmp/cmp_sobol_sensitivity.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+  </figcaption>
+</figure>
+
+### 4. Inverse Flight-Condition Calibration (`mcmc.h`)
+
+Given noisy aerodynamic force measurements ($C_L^{\text{obs}}, C_D^{\text{obs}}$), we infer the unknown flight condition $(M_\infty, \alpha)$ with full uncertainty bounds. Using `CMP++`'s **Delayed-Rejection Adaptive Metropolis (DRAM)** sampler on the GP surrogates (propagating both measurement noise and GP variance), **15,000 posterior samples execute in 48 ms**, recovering the hidden validation condition ($M = 0.78, \alpha = 2.20^\circ$):
+
+<figure style="margin: 1.75rem 0;">
+  <img src="/images/projects/cmp/cmp_mcmc_posterior.svg" alt="2D Bayesian inverse posterior distribution of Mach and AoA from CMP++ MCMC" />
+  <figcaption>
+    Joint and marginal posterior <i>p</i>(<i>M</i><sub>∞</sub>, α | <i>C</i><sub>L</sub><sup>obs</sup>, <i>C</i><sub>D</sub><sup>obs</sup>) from 15,000 <code>CMP++</code> DRAM MCMC draws (48 ms total runtime).
+    <a href="/images/projects/cmp/cmp_mcmc_posterior.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+  </figcaption>
+</figure>
+
+---
+
+## Code, Documentation & Publications
+
+- **Source Code:** [github.com/omarkahol/cmp](https://github.com/omarkahol/cmp) (MIT License)
+- **Live API Reference:** [Doxygen Documentation](https://omarkahol.github.io/cmp/)
+- **Related Publications:** For the theoretical formulation of the Complete Maximum a Posteriori (CMP) method and active-learning acceleration (AS-HGP) under model discrepancy:
+  - O. Kahol et al., *"Surrogate-Based Strategies for Accelerated Bayesian Calibration of Computer Codes With Complete Maximum a Posteriori Estimation of Model Error"*, **ASME Journal of Mechanical Design**, 2026 ([DOI](https://dx.doi.org/10.1115/1.4071071))
+  - O. Kahol et al., *"Efficient treatment of the model error in the calibration of computer codes: The Complete Maximum a Posteriori method"*, **International Journal for Uncertainty Quantification**, 2025 ([DOI](https://doi.org/10.1615/INT.J.UNCERTAINTYQUANTIFICATION.2025056317))

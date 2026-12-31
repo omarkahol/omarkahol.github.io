@@ -1,0 +1,433 @@
+---
+import su2Data from '../data/cmp_su2_data.json';
+---
+
+<div class="cmp-explorer card" id="cmp-explorer">
+  <div class="cmp-header">
+    <div>
+      <span class="eyebrow">Real-Data Surrogate Explorer (CMP++ × SU2)</span>
+      <h3 class="cmp-title">Transonic NACA0012 Aerodynamic Response</h3>
+      <p class="cmp-sub">
+        Interactive slice of the <code>CMP++</code> Gaussian Process surrogate trained on 24
+        <code>SU2_CFD</code> Euler runs. Adjust Angle of Attack (α) to inspect
+        transonic drag divergence and ±2σ uncertainty bands.
+      </p>
+    </div>
+
+    <div class="cmp-modes" role="group" aria-label="Quantity of interest">
+      <button type="button" class="mode-btn active" data-qoi="CD">
+        Drag (<i>C</i><sub>D</sub>)
+      </button>
+      <button type="button" class="mode-btn" data-qoi="CL">
+        Lift (<i>C</i><sub>L</sub>)
+      </button>
+      <button type="button" class="mode-btn" data-qoi="CM">
+        Pitching Moment (<i>C</i><sub>M</sub>)
+      </button>
+    </div>
+  </div>
+
+  <div class="cmp-controls">
+    <label for="aoa-slider" class="slider-label">
+      <span>Angle of Attack (α)</span>
+      <span class="slider-val" id="aoa-val">2.00°</span>
+    </label>
+    <input
+      id="aoa-slider"
+      type="range"
+      min="0"
+      max="4"
+      step="0.166667"
+      value="2.0"
+    />
+  </div>
+
+  <div class="cmp-canvas-wrap">
+    <canvas id="cmp-canvas" aria-label="CMP++ GP surrogate slice across Mach number"></canvas>
+  </div>
+
+  <div class="cmp-legend">
+    <span><i class="leg-line leg-pred"></i> CMP++ GP Mean</span>
+    <span><i class="leg-band"></i> 95% Credible Band (±2σ)</span>
+  </div>
+
+  <div class="cmp-readout">
+    <div class="readout-item">
+      <span class="readout-label">Subsonic (<i>M</i> = 0.68)</span>
+      <span class="readout-val" id="ro-sub">-</span>
+    </div>
+    <div class="readout-item">
+      <span class="readout-label">Transonic Onset (<i>M</i> = 0.76)</span>
+      <span class="readout-val" id="ro-trans">-</span>
+    </div>
+    <div class="readout-item">
+      <span class="readout-label">Strong Shock (<i>M</i> = 0.84)</span>
+      <span class="readout-val" id="ro-shock">-</span>
+    </div>
+  </div>
+</div>
+
+<script id="cmp-su2-json" type="application/json" set:html={JSON.stringify(su2Data)} />
+
+<style>
+  .cmp-explorer {
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background: var(--bg-elevated);
+  }
+
+  .cmp-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1.25rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .cmp-title {
+    margin: 0 0 0.35rem 0;
+  }
+
+  .cmp-sub {
+    margin: 0;
+    font-size: 0.9rem;
+    max-width: 54ch;
+  }
+
+  .cmp-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .mode-btn {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    padding: 0.42rem 0.78rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .mode-btn:hover,
+  .mode-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .cmp-controls {
+    margin-bottom: 1rem;
+  }
+
+  .slider-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.86rem;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .slider-val {
+    font-family: var(--font-mono);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  input[type='range'] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .cmp-canvas-wrap {
+    width: 100%;
+    height: 310px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  #cmp-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .cmp-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 0.85rem;
+  }
+
+  .cmp-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .leg-line {
+    display: inline-block;
+    width: 16px;
+    height: 2.5px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+
+  .leg-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+
+  .leg-train {
+    background: #fbbf24;
+  }
+
+  .leg-val {
+    background: #34d399;
+  }
+
+  .leg-band {
+    display: inline-block;
+    width: 14px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+  }
+
+  .cmp-readout {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 640px) {
+    .cmp-readout {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .readout-item {
+    background: var(--bg-subtle);
+    padding: 0.65rem 0.85rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+
+  .readout-label {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-dim);
+    margin-bottom: 0.15rem;
+  }
+
+  .readout-val {
+    font-family: var(--font-mono);
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--text);
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const dataEl = document.getElementById('cmp-su2-json');
+    const canvas = document.getElementById('cmp-canvas');
+    const slider = document.getElementById('aoa-slider');
+    const valEl = document.getElementById('aoa-val');
+    const roSub = document.getElementById('ro-sub');
+    const roTrans = document.getElementById('ro-trans');
+    const roShock = document.getElementById('ro-shock');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    if (!dataEl || !canvas || !slider) return;
+    const data = JSON.parse(dataEl.textContent || '{}');
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let qoi = 'CD';
+    let targetAoA = parseFloat(slider.value);
+
+    const aoaList = data.aoa_grid;
+    const machList = data.mach_grid;
+
+    function nearestAoA(a) {
+      let best = aoaList[0];
+      let bestD = Infinity;
+      for (const v of aoaList) {
+        const d = Math.abs(v - a);
+        if (d < bestD) {
+          bestD = d;
+          best = v;
+        }
+      }
+      return best;
+    }
+
+    function getSlice(aoaSnap) {
+      return data.grid
+        .filter((r) => Math.abs(r.AoA - aoaSnap) < 1e-4)
+        .sort((a, b) => a.M - b.M);
+    }
+
+    function fmtVal(v, s, q) {
+      if (q === 'CL') return `${v.toFixed(3)} ± ${(2 * s).toFixed(3)}`;
+      return `${v.toFixed(4)} ± ${(2 * s).toFixed(4)}`;
+    }
+
+    function draw() {
+      const aoaSnap = nearestAoA(targetAoA);
+      if (valEl) valEl.textContent = aoaSnap.toFixed(2) + '°';
+
+      const slice = getSlice(aoaSnap);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const w = rect.width;
+      const h = rect.height;
+      const pad = { top: 22, right: 20, bottom: 34, left: 54 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+      const gridColor = isLight ? '#e2e8f0' : '#1e293b';
+      const axisText = isLight ? '#64748b' : '#94a3b8';
+      const accent = isLight ? '#0284c7' : '#38bdf8';
+      const bandFill = isLight ? 'rgba(2, 132, 199, 0.22)' : 'rgba(56, 189, 248, 0.26)';
+
+      ctx.clearRect(0, 0, w, h);
+
+      const meanKey = qoi + '_mean';
+      const stdKey = qoi + '_std';
+
+      let rawMin = Infinity;
+      let rawMax = -Infinity;
+      for (const r of slice) {
+        rawMin = Math.min(rawMin, r[meanKey] - 2.0 * r[stdKey]);
+        rawMax = Math.max(rawMax, r[meanKey] + 2.0 * r[stdKey]);
+      }
+      const span = Math.max(rawMax - rawMin, qoi === 'CD' ? 0.012 : 0.04);
+      const yMin = qoi === 'CD' ? Math.min(0, rawMin - 0.1 * span) : rawMin - 0.15 * span;
+      const yMax = rawMax + 0.15 * span;
+
+      const mMin = machList[0];
+      const mMax = machList[machList.length - 1];
+      const toX = (m) => pad.left + ((m - mMin) / (mMax - mMin)) * plotW;
+      const toY = (y) => pad.top + ((yMax - y) / (yMax - yMin)) * plotH;
+
+      ctx.strokeStyle = gridColor;
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const yv = yMin + (g / 4) * (yMax - yMin);
+        const py = toY(yv);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+
+        ctx.fillStyle = axisText;
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(yv.toFixed(span < 0.05 ? 3 : 2), pad.left - 8, py + 4);
+      }
+
+      if (yMin < 0 && yMax > 0) {
+        const py0 = toY(0);
+        ctx.save();
+        ctx.strokeStyle = axisText;
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py0);
+        ctx.lineTo(w - pad.right, py0);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (const mv of [0.65, 0.70, 0.75, 0.80, 0.85]) {
+        const px = toX(mv);
+        ctx.fillStyle = axisText;
+        ctx.font = '11px JetBrains Mono, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(mv.toFixed(2), px, h - 10);
+      }
+
+      ctx.fillStyle = bandFill;
+      ctx.beginPath();
+      for (let i = 0; i < slice.length; i++) {
+        const px = toX(slice[i].M);
+        const py = toY(slice[i][meanKey] + 1.96 * slice[i][stdKey]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      for (let i = slice.length - 1; i >= 0; i--) {
+        const px = toX(slice[i].M);
+        const py = toY(slice[i][meanKey] - 1.96 * slice[i][stdKey]);
+        ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i < slice.length; i++) {
+        const px = toX(slice[i].M);
+        const py = toY(slice[i][meanKey]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      const pick = (mTarget) =>
+        slice.reduce((prev, cur) =>
+          Math.abs(cur.M - mTarget) < Math.abs(prev.M - mTarget) ? cur : prev
+        );
+      const pSub = pick(0.68);
+      const pTrans = pick(0.76);
+      const pShock = pick(0.84);
+      if (roSub) roSub.textContent = fmtVal(pSub[meanKey], pSub[stdKey], qoi);
+      if (roTrans) roTrans.textContent = fmtVal(pTrans[meanKey], pTrans[stdKey], qoi);
+      if (roShock) roShock.textContent = fmtVal(pShock[meanKey], pShock[stdKey], qoi);
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modeBtns.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        qoi = btn.getAttribute('data-qoi') || 'CD';
+        draw();
+      });
+    });
+
+    slider.addEventListener('input', () => {
+      targetAoA = parseFloat(slider.value);
+      draw();
+    });
+
+    window.addEventListener('resize', draw);
+    new MutationObserver(draw).observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
+    draw();
+  })();
+</script>

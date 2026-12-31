@@ -1,0 +1,97 @@
+---
+title: "Earth Digital Twin: Planetary Kriging, Virtual Weather Stations & Solar Planning"
+subtitle: "A native C++20 spatio-temporal inference engine fusing physical climate models with 100k+ global sensors for uncertainty-aware environmental modeling and PV/battery sizing"
+summary: "A planetary environmental digital twin built in C++20 using Bayesian Universal Kriging on S² to turn 100k+ global weather stations and physical climate baselines into a Virtual Weather Station and Solar/BESS planner."
+category: "Solvers & Tooling"
+tags: ["C++20", "Kriging", "UQ", "Digital Twin", "Solar PV", "BESS"]
+featured: true
+status: "published"
+year: "2025–2026"
+repoUrl: "https://github.com/omarkahol/EarthDigitalTwin"
+metrics:
+  - label: "Global Sensor Feeds"
+    value: "100k+ (40+ Networks)"
+  - label: "LOOCV 95% CI Coverage"
+    value: "95.0%"
+  - label: "Physics Baseline"
+    value: "1 km · 10m DEM"
+  - label: "Core Stack"
+    value: "C++20 · Metal · SDL3"
+---
+
+import SolarReportViewer from '../../components/SolarReportViewer.astro';
+
+## Digital Twins & Why Kriging
+
+Building a reliable digital twin of a physical system requires combining two imperfect sources of truth: **first-principles physical models** (which capture large-scale structure and conservation laws, but carry local bias) and **real-world sensors** (which are accurate locally, but sparse and noisy).
+
+**Kriging** (Gaussian Process regression) is one of the simplest yet most effective tools for bridging them as a **spatio-temporal interpolator**:
+- **Physics-informed prior:** It decomposes any field into a deterministic physical trend (elevation lapse rates, climatology, radiative transfer) plus a spatially and temporally correlated residual.
+- **Exact closed-form uncertainty:** Unlike black-box neural interpolators, Kriging returns both the best linear unbiased estimate and a calibrated **posterior variance** at every unsampled point, naturally widening where sensors are sparse.
+- **Principled data fusion:** Multi-fidelity Co-Kriging lets dense, noisy citizen/IoT stations and sparse, high-precision meteorological networks inform the same latent field without ad-hoc blending.
+
+---
+
+## Earth as a Testbed: A Virtual Weather Station Anywhere
+
+The Earth's surface is the ideal testbed for spatio-temporal Kriging. We have high-resolution physical climate baselines (1 km CHELSA v2.1 temperature, 10 m AWS Terrarium DEM horizon/sky-view-factor, wind-shear profiles, Ineichen-Perez clear-sky solar radiation, and PVGIS-ERA5 reanalysis) alongside **100,000+ live and historical ground sensors** across 40+ global networks (NMHS, METAR, SYNOP, GHCNh, MADIS, ocean buoys, and citizen IoT).
+
+By detrending observations against the physical baseline, filtering outliers via **CrowdQC** and elevation-aware deduplication, and running Bayesian Universal Kriging on the sphere $S^2$, the engine synthesizes a **Virtual Weather Station (VWS)** at any coordinate on Earth with calibrated 95% confidence intervals.
+
+<div class="fig-grid-2">
+  <figure class="light-fig">
+    <img src="/images/projects/earth/vws_report-1.png" alt="VWS Site Environmental Data Report page 1 showing sensor map and LOOCV validation" />
+    <figcaption>
+      VWS Site Report (Page 1): 144-station sensor audit, Kriging variogram parameters, and 95.0% LOOCV CI calibration.
+      <a href="/images/projects/earth/vws_site_report.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+    </figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/earth/vws_report-2.png" alt="VWS Site Environmental Data Report page 2 showing time series with 95% CI bands" />
+    <figcaption>
+      VWS Site Report (Page 2): 30-min reconstructed solar, temperature, wind, and pressure series with 95% credible bands.
+    </figcaption>
+  </figure>
+</div>
+
+---
+
+## Native 3D Globe & Live Kriging Interface
+
+<figure style="margin: 1.75rem 0;">
+  <img src="/images/projects/earth/earth_app_screenshot.png" alt="Native C++20 Earth 3D Metal globe showing European temperature sensors and live LOOCV Kriging hyperparameters" />
+  <figcaption>
+    Native C++20 / Metal / SDL3 3D globe rendering thousands of live European ground stations, the interpolated temperature field, and LOOCV-fitted Matérn-3/2 Kriging hyperparameters.
+  </figcaption>
+</figure>
+
+---
+
+## Mathematical Grounding
+
+On the spherical Earth manifold $S^2$, the environmental field $Z(\mathbf{x}, t)$ at coordinate $\mathbf{x} = (\phi, \lambda, z)$ and time $t$ is modeled as a physical baseline trend $m(\mathbf{x}, t)$ plus a zero-mean Gaussian Process residual:
+
+$$Z(\mathbf{x}, t) = m(\mathbf{x}, t) + \eta(\mathbf{x}, t), \qquad \eta \sim \mathcal{GP}\left(0,\, k_{\text{space}}(d_{S^2}(\mathbf{x}, \mathbf{x}')) \cdot k_{\text{time}}(|t - t'|) + \sigma_{\text{nugget}}^2 \delta\right)$$
+
+Using geodesic distance $d_{S^2}$ with Matérn-3/2 or exponential kernels, conditioning on $N$ quality-controlled sensor residuals $\mathbf{r} = \mathbf{y} - m(\mathbf{X})$ yields the closed-form Virtual Weather Station posterior mean and variance at any target $(\mathbf{x}_*, t_*)$:
+
+$$\hat{Z}(\mathbf{x}_*, t_*) = m(\mathbf{x}_*, t_*) + \mathbf{k}_*^\top (\mathbf{K} + \boldsymbol{\Sigma}_e)^{-1} \mathbf{r}, \qquad \sigma^2(\mathbf{x}_*, t_*) = k_{**} - \mathbf{k}_*^\top (\mathbf{K} + \boldsymbol{\Sigma}_e)^{-1} \mathbf{k}_*$$
+
+When multiple sensor tiers or reanalysis products are combined, a 3-level autoregressive **Multi-Fidelity Co-Kriging** hierarchy propagates cross-fidelity correlations directly into $\sigma^2(\mathbf{x}_*, t_*)$.
+
+---
+
+## Major Use Case: Solar Panel & Battery Sizing Planner
+
+A Virtual Weather Station with calibrated uncertainty becomes immediately actionable when coupled to **solar cell physics** and an **economics & battery dispatch module**.
+
+For any site on Earth, the planner combines:
+1. **Site-Specific Solar & Thermal Physics:** 10 m DEM horizon shading (Dozier-Frew), Perez 1990 tilted irradiance transposition, Martin-Ruiz incidence angle modifiers (IAM), and Faiman NOCT cell-temperature derating.
+2. **20-Year Monte Carlo Bankability:** Jointly propagates Kriging interpolation error, inter-annual weather variability (IAV), sensor uncertainty, and panel degradation to produce bankable **P50 / P90** yield distributions.
+3. **PV + Battery (BESS) Economics:** Simulates hourly household load, self-consumption, grid export, and battery cycling to answer the two questions that matter most to homeowners and project developers: **where to position and tilt the array**, and **how much PV and battery capacity is economically worth adding** given local tariffs and CAPEX.
+
+### Example Output: 10 kWp PV + 10 kWh BESS Pre-Feasibility Report
+
+Below is a real 9-page automated report generated by the `earth` engine for a site in Northern Italy ($46.044^\circ\text{N}, 12.531^\circ\text{E}$), evaluating a 10 kWp array with a 6 kW inverter and 10 kWh battery (achieving **88.6% household autarky**, **8.9-year simple payback**, and **9.8% IRR**). Use the slider or buttons to browse all 9 pages:
+
+<SolarReportViewer />

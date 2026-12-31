@@ -1,0 +1,84 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  project: CollectionEntry<'projects'>;
+}
+
+const { project } = Astro.props;
+const { title, subtitle, summary, category, tags, status, year } = project.data;
+---
+
+<a href={`/projects/${project.id}`} class="card project-card">
+  <div class="project-top">
+    <span class="tag tag-accent">{category}</span>
+    {
+      status === 'in-progress' ? (
+        <span class="tag tag-amber">Case Study Planned</span>
+      ) : (
+        <span class="tag">{year}</span>
+      )
+    }
+  </div>
+
+  <h3 class="project-title">{title}</h3>
+  <p class="project-subtitle">{subtitle}</p>
+  <p class="project-summary">{summary}</p>
+
+  <div class="project-tags">
+    {tags.slice(0, 4).map((t) => <span class="tag">{t}</span>)}
+  </div>
+</a>
+
+<style>
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .project-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow);
+  }
+
+  .project-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .project-title {
+    margin-bottom: 0.3rem;
+    color: var(--text);
+  }
+
+  .project-card:hover .project-title {
+    color: var(--accent);
+  }
+
+  .project-subtitle {
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 0.75rem;
+  }
+
+  .project-summary {
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    margin-bottom: 1.25rem;
+    flex: 1;
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+</style>

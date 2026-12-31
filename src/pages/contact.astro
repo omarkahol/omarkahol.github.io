@@ -1,0 +1,130 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { profile } from '../data/profile';
+---
+
+<BaseLayout
+  title="Contact — Omar Kahol"
+  description="Get in touch with Omar Kahol for full-time engineering roles or consulting in CFD, surrogate modeling, and scientific computing."
+>
+  <section class="contact-page">
+    <div class="container">
+      <span class="eyebrow">Contact</span>
+      <h1>Let’s Talk</h1>
+      <p class="contact-lead">
+        I am currently open to both full-time engineering roles and select
+        consulting engagements across Europe and remotely.
+      </p>
+
+      <div class="grid-2 contact-tracks">
+        <div class="card">
+          <span class="tag tag-accent">Full-Time Roles</span>
+          <h2 class="track-title">Engineering &amp; R&amp;D Teams</h2>
+          <p>
+            Looking for an engineer who bridges physical modeling, numerical
+            solvers, and probabilistic ML? I’m interested in roles in:
+          </p>
+          <ul class="track-list">
+            <li>Simulation, CFD &amp; Multiphysics R&amp;D</li>
+            <li>Scientific Computing &amp; Numerical Software (C++ / Python)</li>
+            <li>Uncertainty Quantification &amp; Surrogate Modeling</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <span class="tag tag-success">Consulting &amp; Projects</span>
+          <h2 class="track-title">Clients &amp; Technical Partners</h2>
+          <p>
+            Available for scoped engineering engagements where rigorous
+            modeling or custom simulation tooling unlocks faster decisions:
+          </p>
+          <ul class="track-list">
+            <li>CFD studies &amp; aerodynamic / thermal modeling</li>
+            <li>Surrogate modeling &amp; Bayesian model calibration</li>
+            <li>Custom C++ / Python numerical pipelines &amp; prototyping</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card direct-box">
+        <div>
+          <h3>Direct Channels</h3>
+          <p style="margin-bottom: 0;">
+            Email is the fastest way to reach me. Happy to share code samples,
+            references, or schedule a call.
+          </p>
+        </div>
+
+        <div class="direct-actions">
+          <a href={`mailto:${profile.email}`} class="btn btn-primary">
+            {profile.email}
+          </a>
+          <a
+            href={profile.linkedin}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary"
+          >
+            LinkedIn ↗
+          </a>
+          <a
+            href={profile.github}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-secondary"
+          >
+            GitHub ↗
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .contact-page {
+    padding: 3.5rem 0 4.5rem;
+  }
+
+  .contact-lead {
+    max-width: 60ch;
+    font-size: 1.06rem;
+    margin-bottom: 2.25rem;
+  }
+
+  .contact-tracks {
+    margin-bottom: 2rem;
+  }
+
+  .track-title {
+    margin-top: 0.9rem;
+    margin-bottom: 0.65rem;
+    font-size: 1.35rem;
+  }
+
+  .track-list {
+    margin: 0.75rem 0 0 0;
+    padding-left: 1.2rem;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+  }
+
+  .track-list li {
+    margin-bottom: 0.4rem;
+  }
+
+  .direct-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    background: var(--bg-subtle);
+  }
+
+  .direct-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+</style>

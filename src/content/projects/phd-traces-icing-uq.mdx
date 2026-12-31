@@ -1,0 +1,85 @@
+---
+title: "Double PhD (MSCA TRACES): Robust Bayesian Calibration & Emulation"
+subtitle: "Quantifying model-form error in complex physics simulators across aerospace icing, hypersonic catalysis, and experimental wind tunnels"
+summary: "Double PhD research between INRIA (École Polytechnique) and Politecnico di Milano within the Horizon Europe MSCA TRACES network, uniting Bayesian calibration under model discrepancy with VKI and TerraXcube wind-tunnel collaborations."
+category: "ML & Uncertainty Quantification"
+tags: ["Bayesian Calibration", "Model Error", "Gaussian Processes", "UQ", "MSCA TRACES", "CFD"]
+featured: false
+status: "published"
+year: "2023–2026"
+repoUrl: "https://github.com/omarkahol/PhD-thesis"
+paperUrl: "https://dx.doi.org/10.1115/1.4071071"
+metrics:
+  - label: "Degree"
+    value: "Cum Laude (Oct 2026)"
+  - label: "Institutions"
+    value: "INRIA · PoliMi"
+  - label: "Facility Partners"
+    value: "VKI · TerraXcube"
+  - label: "CMP Speedup"
+    value: "Up to 100×"
+---
+
+## Context: MSCA TRACES & My Thesis in 3 Minutes
+
+My double PhD in Applied Mathematics and Aerospace Engineering (defended *cum laude* on October 8, 2026) was carried out jointly between **INRIA's Platon Team** at **École Polytechnique** (Years 1–2) and **Politecnico di Milano** (Year 3), funded by the Horizon Europe Marie Skłodowska-Curie Actions doctoral network **TRACES** (*TRAining the next generation iCE researcherS*).
+
+While the Platon team focuses on developing general, domain-agnostic Uncertainty Quantification (UQ) methods, TRACES grounded our research in a safety-critical aerospace challenge: **quantifying the uncertainty of in-flight ice accretion models and propagating it into engineering predictions**.
+
+<div style="max-width: 760px; margin: 1.75rem auto;">
+  <video
+    src="/images/projects/phd/3MT-Kahol.mp4"
+    controls
+    preload="metadata"
+    style="width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #000;"
+  >
+    Your browser does not support embedded MP4 playback.
+  </video>
+  <p style="text-align: center; font-size: 0.84rem; color: var(--text-dim); margin-top: 0.5rem;">
+    My PhD thesis explained in 3 minutes (MSCA TRACES).
+  </p>
+</div>
+
+---
+
+## Why Bayesian Calibration Matters for Model Error
+
+Engineers rely on mathematical and CFD models to predict physical systems, yet every simulator misrepresents reality to some degree due to intentional physical simplifications, turbulence closures, or unmodeled phenomena.
+
+When calibrating unknown physical parameters $\boldsymbol{\theta}$ against noisy experimental data, **ignoring this model-form error** forces $\boldsymbol{\theta}$ to absorb structural model bias, producing overconfident, physically distorted estimates. Conversely, treating model error with a Gaussian Process discrepancy term and running full-Bayes MCMC over both $\boldsymbol{\theta}$ and hyperparameters $\boldsymbol{\psi}$ is computationally prohibitive for expensive CFD codes.
+
+To resolve this trade-off, I developed the **Complete Maximum a Posteriori (CMP)** method and its active-learning surrogate extension (**AS-HGP**), implemented in the open-source C++ library [`CMP++`](/projects/cmp-bayesian-calibration). By representing $\boldsymbol{\psi}^*(\boldsymbol{\theta})$ along an optimal ridge with a Hessian volume correction, CMP preserves parameter-error coupling and multimodal posteriors at **up to 100× speedup** over full-Bayes MCMC. I also developed a prior-free domain-decomposition emulator using `LIBSVM` + local GPs/PCE for **non-smooth, discontinuous stochastic responses**.
+
+---
+
+## Collaborations: VKI & Bolzano TerraXcube
+
+### 1. Hypersonic TPS Catalysis (von Karman Institute for Fluid Dynamics)
+
+In collaboration with **VKI**, we tackled the inverse problem of inferring nitrogen and oxygen surface catalytic recombination efficiencies ($\gamma_{\text{N}}, \gamma_{\text{O}}$) for reusable silica-based Thermal Protection System (TPS) materials tested in the **VKI Plasmatron** high-enthalpy wind tunnel.
+
+- **Challenge:** Fewer than 10 sparse experimental stagnation heat-flux observations, unmeasured reservoir temperature $T_0$, and systematic model bias between 0D/1D boundary-layer models and full 3D reacting CFD.
+- **Solution:** Built a multi-fidelity Gaussian Process surrogate in `cmp++` fusing 160 coarse-grid `US3D` HPC runs with high-fidelity `US3D` simulations, and validated CMP calibration against fast stagnation-line solvers (`STAGLINE`), successfully recovering physical catalytic efficiencies even under mis-specified models.
+
+<figure class="fig-narrow" style="margin: 1.75rem auto;">
+  <img src="/images/projects/phd/vki_plasmatron.png" alt="High-enthalpy supersonic air jet in the VKI Plasmatron wind tunnel" />
+  <figcaption>High-enthalpy supersonic plasma jet over the calorimeter probe in the VKI Plasmatron facility.</figcaption>
+</figure>
+
+### 2. Icing Wind Tunnel Digital Twin (TerraXcube, EURAC Research, Bolzano)
+
+In collaboration with **EURAC Research** at the **TerraXcube** icing wind tunnel in Bolzano, I built a probabilistic digital twin to map tunnel control inputs (fan speed, water/air nozzle pressures, temperatures) to **EASA CS-25 Appendix C** certification targets: air velocity ($V$), Median Volumetric Diameter ($\text{MVD}$), and Liquid Water Content ($\text{LWC}$).
+
+- **End-to-End Instrumentation & Data Pipeline:** Built the full data-cleaning and measurement-UQ chain from raw facility logs, including Pitot-tube velocity calibration, Particle Droplet Image Analysis (PDIA) for $\text{MVD}$, and standard-formula $\text{LWC}$ extraction from ~300 s iced-cylinder accretion photos.
+- **Chained Gaussian Process Architecture:** Modeled the physical dependency chain $V \to \text{MVD}(V) \to \text{LWC}(V, \text{MVD})$ in `Python`/`PyTorch`, propagating measurement and model uncertainty into **calibrated 90% predictive confidence intervals**.
+- **Operational Impact:** Integrated directly into the tunnel operators' existing **Excel** workflow for test-matrix planning and experimental design.
+
+---
+
+## Thesis Repository & Publications
+
+- **PhD Thesis Source & Manuscript:** [github.com/omarkahol/PhD-thesis](https://github.com/omarkahol/PhD-thesis)
+- **Software Implementation:** [CMP++ Case Study](/projects/cmp-bayesian-calibration)
+- **Journal Articles:**
+  - O. Kahol, O. Le Maître, P. M. Congedo, E. Denimal Goy, *"Surrogate-based strategies for accelerated Bayesian calibration of computer codes with Complete Maximum a Posteriori estimation of model error"*, **ASME Journal of Mechanical Design**, 148(9), 2026 ([DOI](https://dx.doi.org/10.1115/1.4071071))
+  - O. Kahol, P. M. Congedo, O. Le Maître, E. Denimal Goy, *"Efficient treatment of the model error in the calibration of computer codes: The Complete Maximum a Posteriori method"*, **International Journal for Uncertainty Quantification**, 15(5), 2025 ([DOI](https://doi.org/10.1615/INT.J.UNCERTAINTYQUANTIFICATION.2025056317))

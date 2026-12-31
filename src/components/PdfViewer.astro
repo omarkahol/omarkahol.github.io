@@ -1,0 +1,121 @@
+---
+interface Props {
+  src: string;
+  title: string;
+  eyebrow?: string;
+  height?: string;
+}
+
+const {
+  src,
+  title,
+  eyebrow = 'Interactive Document',
+  height = '640px',
+} = Astro.props;
+---
+
+<div class="pdf-viewer card">
+  <div class="pv-header">
+    <div>
+      <span class="eyebrow">{eyebrow}</span>
+      <h3 class="pv-title">{title}</h3>
+    </div>
+
+    <div class="pv-actions">
+      <a
+        href={src}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn btn-ghost pv-btn"
+      >
+        Open Fullscreen ↗
+      </a>
+      <a
+        href={src}
+        download
+        class="btn btn-primary pv-btn"
+      >
+        Download PDF ↓
+      </a>
+    </div>
+  </div>
+
+  <div class="pv-frame" style={`--pv-height: ${height};`}>
+    <iframe
+      src={`${src}#toolbar=1&navpanes=0&view=FitH`}
+      title={title}
+      loading="lazy"
+      class="pv-iframe"
+    ></iframe>
+  </div>
+
+  <p class="pv-note">
+    Use the toolbar inside the viewer to page through slides, zoom, or search. On mobile browsers that do not render inline PDFs, use <strong>Open Fullscreen ↗</strong> or <strong>Download PDF ↓</strong>.
+  </p>
+</div>
+
+<style>
+  .pdf-viewer {
+    margin: 1.75rem 0;
+    padding: 1.35rem 1.5rem;
+    background: var(--bg-elevated);
+  }
+
+  .pv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .pv-title {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .pv-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .pv-btn {
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+  }
+
+  .pv-frame {
+    width: 100%;
+    height: var(--pv-height, 640px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #0b0f14;
+  }
+
+  .pv-iframe {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+
+  .pv-note {
+    margin: 0.75rem 0 0;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 720px) {
+    .pdf-viewer {
+      padding: 1rem;
+    }
+
+    .pv-frame {
+      height: 460px;
+    }
+  }
+</style>

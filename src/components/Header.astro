@@ -1,0 +1,225 @@
+---
+const pathname = Astro.url.pathname;
+
+const navLinks = [
+  { label: 'Work', href: '/projects' },
+  { label: 'Writing', href: '/writing' },
+  { label: 'CV & Publications', href: '/cv' },
+  { label: 'Contact', href: '/contact' },
+];
+
+function isActive(href: string) {
+  if (href === '/') return pathname === '/';
+  return pathname.startsWith(href);
+}
+---
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a href="/" class="brand">
+      <span class="brand-strong">Omar</span> <span class="brand-light">Kahol</span>
+    </a>
+
+    <nav class="desktop-nav" aria-label="Primary navigation">
+      {
+        navLinks.map((link) => (
+          <a
+            href={link.href}
+            class:list={['nav-link', { active: isActive(link.href) }]}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+      <button
+        type="button"
+        id="theme-toggle"
+        class="theme-btn"
+        aria-label="Toggle color theme"
+        title="Toggle light/dark mode"
+      >
+        <span class="icon-sun" aria-hidden="true">☀</span>
+        <span class="icon-moon" aria-hidden="true">☾</span>
+      </button>
+    </nav>
+
+    <div class="mobile-controls">
+      <button
+        type="button"
+        id="theme-toggle-mobile"
+        class="theme-btn"
+        aria-label="Toggle color theme"
+      >
+        <span class="icon-sun" aria-hidden="true">☀</span>
+        <span class="icon-moon" aria-hidden="true">☾</span>
+      </button>
+      <button
+        type="button"
+        id="menu-toggle"
+        class="menu-btn"
+        aria-label="Open menu"
+        aria-expanded="false"
+      >
+        ☰
+      </button>
+    </div>
+  </div>
+
+  <nav id="mobile-nav" class="mobile-nav" aria-label="Mobile navigation" hidden>
+    <div class="container mobile-nav-inner">
+      {
+        navLinks.map((link) => (
+          <a
+            href={link.href}
+            class:list={['nav-link', { active: isActive(link.href) }]}
+          >
+            {link.label}
+          </a>
+        ))
+      }
+    </div>
+  </nav>
+</header>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-inner {
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .brand {
+    font-size: 1.12rem;
+    color: var(--text);
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  .brand:hover {
+    color: var(--accent);
+  }
+
+  .brand-strong {
+    font-weight: 700;
+  }
+
+  .brand-light {
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
+  .desktop-nav {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+  }
+
+  .nav-link {
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    font-weight: 500;
+    padding: 0.35rem 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .nav-link:hover,
+  .nav-link.active {
+    color: var(--text);
+  }
+
+  .nav-link.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .theme-btn,
+  .menu-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    border-radius: var(--radius-sm);
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .theme-btn:hover,
+  .menu-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  :global(html[data-theme='dark']) .icon-moon {
+    display: none;
+  }
+
+  :global(html[data-theme='light']) .icon-sun {
+    display: none;
+  }
+
+  .mobile-controls {
+    display: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mobile-nav {
+    border-top: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .mobile-nav-inner {
+    display: flex;
+    flex-direction: column;
+    padding-top: 0.75rem;
+    padding-bottom: 1rem;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 720px) {
+    .desktop-nav {
+      display: none;
+    }
+    .mobile-controls {
+      display: flex;
+    }
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    function toggleTheme() {
+      const html = document.documentElement;
+      const next = html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      html.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+    }
+
+    document.getElementById('theme-toggle')?.addEventListener('click', toggleTheme);
+    document.getElementById('theme-toggle-mobile')?.addEventListener('click', toggleTheme);
+
+    const menuBtn = document.getElementById('menu-toggle');
+    const mobileNav = document.getElementById('mobile-nav');
+    menuBtn?.addEventListener('click', function () {
+      const expanded = menuBtn.getAttribute('aria-expanded') === 'true';
+      menuBtn.setAttribute('aria-expanded', String(!expanded));
+      if (mobileNav) mobileNav.hidden = expanded;
+    });
+  })();
+</script>

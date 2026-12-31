@@ -1,0 +1,66 @@
+---
+import { profile } from '../data/profile';
+---
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div>
+      <p class="footer-name">Omar Kahol</p>
+      <p class="footer-meta">
+        © {new Date().getFullYear()} Omar Kahol · Aerospace &amp; Scientific Computing Engineer
+      </p>
+    </div>
+
+    <div class="footer-links">
+      <a href={`mailto:${profile.email}`}>Email</a>
+      <a href={profile.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href={profile.linkedin} target="_blank" rel="noopener noreferrer">LinkedIn</a>
+      <a href={profile.orcid} target="_blank" rel="noopener noreferrer">ORCID</a>
+      <a href="/cv">CV &amp; Publications</a>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .site-footer {
+    border-top: 1px solid var(--border);
+    padding: 2.25rem 0;
+    background: var(--bg-elevated);
+  }
+
+  .footer-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .footer-name {
+    margin: 0 0 0.2rem 0;
+    font-weight: 600;
+    color: var(--text);
+    font-size: 0.95rem;
+  }
+
+  .footer-meta {
+    margin: 0;
+    font-size: 0.84rem;
+    color: var(--text-dim);
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.88rem;
+  }
+
+  .footer-links a {
+    color: var(--text-muted);
+  }
+
+  .footer-links a:hover {
+    color: var(--accent);
+  }
+</style>

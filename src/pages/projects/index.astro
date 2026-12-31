@@ -1,0 +1,113 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+
+const projects = await getCollection('projects');
+const categories = ['All', ...new Set(projects.map((p) => p.data.category))];
+---
+
+<BaseLayout
+  title="Projects & Case Studies — Omar Kahol"
+  description="Engineering case studies in CFD, surrogate modeling, Bayesian uncertainty quantification, and scientific C++/Python solvers."
+>
+  <section class="page-header">
+    <div class="container">
+      <span class="eyebrow">Work</span>
+      <h1>Projects &amp; Case Studies</h1>
+      <p class="page-lead">
+        Focused engineering case studies across physical simulation, Bayesian
+        uncertainty quantification, and high-performance numerical software.
+      </p>
+
+      <div class="filter-bar" role="group" aria-label="Filter projects by category">
+        {
+          categories.map((cat, idx) => (
+            <button
+              type="button"
+              class:list={['filter-btn', { active: idx === 0 }]}
+              data-category={cat}
+            >
+              {cat}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="projects-list">
+    <div class="container">
+      <div class="grid-3" id="projects-grid">
+        {
+          projects.map((project) => (
+            <div class="project-wrap" data-category={project.data.category}>
+              <ProjectCard project={project} />
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-header {
+    padding: 3.5rem 0 2rem;
+  }
+
+  .page-lead {
+    max-width: 62ch;
+    font-size: 1.05rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .filter-btn:hover,
+  .filter-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .projects-list {
+    padding-bottom: 4.5rem;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const buttons = document.querySelectorAll('.filter-btn');
+    const cards = document.querySelectorAll('.project-wrap');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.getAttribute('data-category');
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        cards.forEach((card) => {
+          const cardCat = card.getAttribute('data-category');
+          card.style.display = cat === 'All' || cardCat === cat ? '' : 'none';
+        });
+      });
+    });
+  })();
+</script>

@@ -1,0 +1,175 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => ({
+    params: { slug: project.id },
+    props: { project },
+  }));
+}
+
+const { project } = Astro.props;
+const { Content } = await render(project);
+const { title, subtitle, category, tags, status, year, repoUrl, paperUrl, demoUrl, metrics } =
+  project.data;
+---
+
+<BaseLayout title={`${title} — Omar Kahol`} description={project.data.summary}>
+  <article class="case-study">
+    <div class="container">
+      <a href="/projects" class="back-link">← Back to Projects</a>
+
+      <header class="cs-header">
+        <div class="cs-meta">
+          <span class="tag tag-accent">{category}</span>
+          <span class="tag">{year}</span>
+          {
+            status === 'in-progress' && (
+              <span class="tag tag-amber">Case Study Planned</span>
+            )
+          }
+        </div>
+
+        <h1>{title}</h1>
+        <p class="cs-subtitle">{subtitle}</p>
+
+        <div class="cs-tags">
+          {tags.map((t) => <span class="tag">{t}</span>)}
+        </div>
+
+        <div class="cs-links">
+          {
+            repoUrl && (
+              <a
+                href={repoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary"
+              >
+                View Repository ↗
+              </a>
+            )
+          }
+          {
+            paperUrl && (
+              <a
+                href={paperUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary"
+              >
+                Read Paper ↗
+              </a>
+            )
+          }
+          {
+            demoUrl && (
+              <a
+                href={demoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+              >
+                Live Docs / Demo ↗
+              </a>
+            )
+          }
+        </div>
+
+        {
+          metrics && metrics.length > 0 && (
+            <div class="metrics-grid">
+              {metrics.map((m) => (
+                <div class="card metric-card">
+                  <span class="metric-value">{m.value}</span>
+                  <span class="metric-label">{m.label}</span>
+                </div>
+              ))}
+            </div>
+          )
+        }
+      </header>
+
+      <div class="prose">
+        <Content />
+      </div>
+    </div>
+  </article>
+</BaseLayout>
+
+<style>
+  .case-study {
+    padding: 3rem 0 4.5rem;
+  }
+
+  .back-link {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .back-link:hover {
+    color: var(--accent);
+  }
+
+  .cs-header {
+    padding-bottom: 2rem;
+    margin-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cs-meta {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .cs-subtitle {
+    font-size: 1.15rem;
+    color: var(--text-muted);
+    max-width: 65ch;
+    margin-bottom: 1.25rem;
+  }
+
+  .cs-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .cs-links {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .metric-card {
+    padding: 1rem 1.25rem;
+  }
+
+  .metric-value {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .metric-label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+</style>

@@ -1,0 +1,177 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const posts = (await getCollection('writing'))
+  .filter((p) => !p.data.draft)
+  .sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
+
+const categories = ['All', ...new Set(posts.map((p) => p.data.category))];
+---
+
+<BaseLayout
+  title="Technical Writing — Omar Kahol"
+  description="Articles on statistics, uncertainty quantification, aerodynamics, electrohydrodynamics, and life outside work."
+>
+  <section class="page-header">
+    <div class="container">
+      <span class="eyebrow">Writing</span>
+      <h1>Technical Notes &amp; Deep Dives</h1>
+      <p class="page-lead">
+        Explanations and derivations on stochastic calculus, Bayesian sampling,
+        aerodynamics, and EHD scaling — plus an occasional outdoor guide.
+      </p>
+
+      <div class="filter-bar" role="group" aria-label="Filter articles by category">
+        {
+          categories.map((cat, idx) => (
+            <button
+              type="button"
+              class:list={['filter-btn', { active: idx === 0 }]}
+              data-category={cat}
+            >
+              {cat}
+            </button>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="posts-section">
+    <div class="container">
+      <div class="posts-list">
+        {
+          posts.map((post) => (
+            <a
+              href={`/writing/${post.id}`}
+              class="card post-row"
+              data-category={post.data.category}
+            >
+              <div class="post-row-top">
+                <span class="tag tag-accent">{post.data.category}</span>
+                <span class="post-meta-text">
+                  {post.data.pubDate.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                  {post.data.readingTime ? ` · ${post.data.readingTime}` : ''}
+                </span>
+              </div>
+              <h2 class="post-row-title">{post.data.title}</h2>
+              <p class="post-row-desc">{post.data.description}</p>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .page-header {
+    padding: 3.5rem 0 2rem;
+  }
+
+  .page-lead {
+    max-width: 62ch;
+    font-size: 1.05rem;
+    margin-bottom: 1.75rem;
+  }
+
+  .filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .filter-btn {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 0.4rem 0.85rem;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .filter-btn:hover,
+  .filter-btn.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .posts-section {
+    padding-bottom: 4.5rem;
+  }
+
+  .posts-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .post-row {
+    display: block;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .post-row:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow);
+  }
+
+  .post-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .post-meta-text {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+
+  .post-row-title {
+    font-size: 1.28rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .post-row:hover .post-row-title {
+    color: var(--accent);
+  }
+
+  .post-row-desc {
+    margin: 0;
+    font-size: 0.95rem;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const buttons = document.querySelectorAll('.filter-btn');
+    const rows = document.querySelectorAll('.post-row');
+
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const cat = btn.getAttribute('data-category');
+        buttons.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        rows.forEach((row) => {
+          const rowCat = row.getAttribute('data-category');
+          row.style.display = cat === 'All' || rowCat === cat ? '' : 'none';
+        });
+      });
+    });
+  })();
+</script>

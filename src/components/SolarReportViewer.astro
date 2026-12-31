@@ -1,0 +1,169 @@
+---
+const pages = [
+  { num: 1, title: 'Site Profile & Executive Summary', src: '/images/projects/earth/solar_report-1.png' },
+  { num: 2, title: 'Terrain Horizon & Solar Geometry', src: '/images/projects/earth/solar_report-2.png' },
+  { num: 3, title: 'Kriging & Reanalysis Climate Baseline', src: '/images/projects/earth/solar_report-3.png' },
+  { num: 4, title: 'Plane-of-Array Irradiance & Shading', src: '/images/projects/earth/solar_report-4.png' },
+  { num: 5, title: 'AC Power Production & Loss Waterfall', src: '/images/projects/earth/solar_report-5.png' },
+  { num: 6, title: 'Seasonal Diurnal Profiles & BESS Dispatch', src: '/images/projects/earth/solar_report-6.png' },
+  { num: 7, title: 'Monte Carlo Bankability & 25-Yr Cash Flow', src: '/images/projects/earth/solar_report-7.png' },
+  { num: 8, title: 'Methodology & Physical Model Audit', src: '/images/projects/earth/solar_report-8.png' },
+  { num: 9, title: 'Planning Recommendations & Glossary', src: '/images/projects/earth/solar_report-9.png' },
+];
+---
+
+<div class="report-viewer card" id="solar-report-viewer">
+  <div class="rv-header">
+    <div>
+      <span class="eyebrow">Automated Pre-Feasibility Report</span>
+      <h3 class="rv-title" id="rv-page-title">Page 1 / 9: Site Profile &amp; Executive Summary</h3>
+    </div>
+
+    <a
+      href="/images/projects/earth/solar_analysis_report.pdf"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="btn btn-primary rv-dl"
+    >
+      Download Full PDF ↗
+    </a>
+  </div>
+
+  <div class="rv-controls">
+    <button type="button" class="rv-btn" id="rv-prev">← Prev</button>
+    <input
+      id="rv-slider"
+      type="range"
+      min="1"
+      max="9"
+      step="1"
+      value="1"
+      aria-label="Select solar report page"
+    />
+    <button type="button" class="rv-btn" id="rv-next">Next →</button>
+  </div>
+
+  <div class="rv-frame">
+    <img
+      id="rv-img"
+      src="/images/projects/earth/solar_report-1.png"
+      alt="Solar PV Pre-Feasibility Report Page 1"
+    />
+  </div>
+</div>
+
+<script id="rv-pages-json" type="application/json" set:html={JSON.stringify(pages)} />
+
+<style>
+  .report-viewer {
+    margin: 2rem 0;
+    padding: 1.5rem;
+    background: var(--bg-elevated);
+  }
+
+  .rv-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .rv-title {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .rv-dl {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+  }
+
+  .rv-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .rv-btn {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-subtle);
+    color: var(--text);
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .rv-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  #rv-slider {
+    flex: 1;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .rv-frame {
+    max-width: 720px;
+    margin: 0 auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    background: #ffffff;
+  }
+
+  #rv-img {
+    width: 100%;
+    height: auto;
+    display: block;
+    margin: 0;
+    border: none;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    const dataEl = document.getElementById('rv-pages-json');
+    const slider = document.getElementById('rv-slider');
+    const prevBtn = document.getElementById('rv-prev');
+    const nextBtn = document.getElementById('rv-next');
+    const titleEl = document.getElementById('rv-page-title');
+    const imgEl = document.getElementById('rv-img');
+
+    if (!dataEl || !slider || !imgEl || !titleEl) return;
+    const pages = JSON.parse(dataEl.textContent || '[]');
+    let current = 1;
+
+    function render(pageNum) {
+      current = Math.min(pages.length, Math.max(1, pageNum));
+      slider.value = String(current);
+      const p = pages[current - 1];
+      if (p) {
+        titleEl.textContent = `Page ${p.num} / ${pages.length}: ${p.title}`;
+        imgEl.src = p.src;
+        imgEl.alt = `Solar PV Pre-Feasibility Report Page ${p.num}: ${p.title}`;
+      }
+    }
+
+    slider.addEventListener('input', function () {
+      render(parseInt(slider.value, 10));
+    });
+    slider.addEventListener('change', function () {
+      render(parseInt(slider.value, 10));
+    });
+
+    prevBtn?.addEventListener('click', function () {
+      render(current - 1);
+    });
+    nextBtn?.addEventListener('click', function () {
+      render(current + 1);
+    });
+  })();
+</script>

@@ -1,0 +1,184 @@
+---
+title: "Atmospheric Ionic Propulsion: Multiphysics Modeling, Prototyping & Testing"
+subtitle: "From corona-discharge scaling laws and dual-mesh COMSOL simulations to a custom SolidWorks test rig, SEM metrology, and experimental Pareto optimization"
+summary: "End-to-end engineering of wire-to-airfoil electrohydrodynamic (EHD) thrusters: dimensionless scaling, coupled COMSOL multiphysics CFD, 3D-printed rapid prototyping, force-balance testing, and SEM degradation analysis."
+category: "CFD & Simulation"
+tags: ["COMSOL", "Multiphysics CFD", "SolidWorks", "3D Printing", "SEM Metrology", "EHD"]
+featured: true
+status: "published"
+year: "2022–2024"
+paperUrl: "https://www.sciencedirect.com/science/article/pii/S0304388623000244"
+metrics:
+  - label: "Peak Thrust Density"
+    value: "4.42 N/m²"
+  - label: "Peak Thrust-to-Power"
+    value: "5.06 N/kW"
+  - label: "Tested Airfoil Geometries"
+    value: "13+ Profiles"
+  - label: "Core Stack"
+    value: "COMSOL · SolidWorks · SEM"
+---
+
+## How It Works & Engineering Challenges
+
+An atmospheric **electrohydrodynamic (EHD)** or ionic thruster generates propulsion with zero moving parts. A high DC voltage ($6\text{–}20\text{ kV}$) applied between a thin wire emitter and a grounded aerodynamic collector ionizes the surrounding air via corona discharge. The resulting ions accelerate through the electric field toward the collector, transferring momentum to neutral air molecules through collisions and producing a net ionic wind.
+
+<figure class="light-fig fig-narrow" style="margin: 1.75rem auto;">
+  <img src="/images/projects/ehd/ehd_mechanism.jpg" alt="Electrohydrodynamic wire-to-airfoil thrust generation mechanism" />
+  <figcaption>Wire-to-airfoil EHD thruster: ions generated in the thin ionization zone around the emitter drift toward the collector, accelerating neutral air.</figcaption>
+</figure>
+
+Turning this physics into a practical propulsion unit presents two coupled engineering challenges:
+
+1. **Performance trade-offs:** EHD thrusters naturally achieve high thrust-to-power efficiency at low voltage and wide electrode spacing, while high thrust density requires compact spacing and higher electric fields. Optimizing one often penalizes the other.
+2. **Multi-scale modeling:** The ionization layer around a $25\text{–}50\ \mu\text{m}$ wire is orders of magnitude smaller than the centimeter-scale aerodynamic wake, coupling electrostatics, space-charge transport, and viscous fluid dynamics.
+
+---
+
+## Mathematical Modeling & Dimensionless Scaling
+
+Under steady, non-thermal, unipolar drift-region assumptions, the thruster is governed by Gauss's law, charge conservation, and the incompressible Navier-Stokes equations with a volumetric Coulomb body force:
+
+$$
+\begin{cases}
+\nabla \cdot \mathbf{E} = \dfrac{\rho_q}{\varepsilon_0} \\[8pt]
+\nabla \cdot \left[\rho_q (\mu_q \mathbf{E} + \mathbf{u})\right] = 0 \\[8pt]
+\rho (\mathbf{u} \cdot \nabla)\mathbf{u} = -\nabla p + \mu \nabla^2 \mathbf{u} + \rho_q \mathbf{E}
+\end{cases}
+$$
+
+To close the space-charge density at the emitter without resolving full plasma chemistry, we apply **Peek's ionization boundary condition** at the emitter radius $r_E$: the surface electric field magnitude is clamped at the empirical corona onset threshold $E_i$, while the applied potential $V_a$ is imposed between the electrodes.
+
+Choosing the inter-electrode gap $d$ as the reference length and $V_a$ as the reference potential yields dimensionless coefficients for effective thrust ($C_{Te}$), electrical power ($C_P$), thrust-to-power efficiency ($C_{TPe}$), and surface thrust density ($C_{TAe}$):
+
+$$
+\frac{T_e}{b} = \varepsilon_0 \frac{V_a^2}{d}\, C_{Te}, \qquad
+\frac{P}{b} = \mu_q \varepsilon_0 \frac{V_a^3}{d^2}\, C_P, \qquad
+C_{TPe} = \frac{C_{Te}}{C_P}, \qquad
+C_{TAe} = \frac{d}{S}\, C_{Te}
+$$
+
+where $b$ is the span and $S$ is the inter-collector spacing in an array.
+
+---
+
+## Multiphysics Numerical Modeling (`COMSOL`)
+
+To solve the coupled PDE system numerically, we built a 2D periodic unit-cell model in **COMSOL Multiphysics** coupling three physics interfaces:
+- **Electrostatics** (electric potential $V$ and field $\mathbf{E}$)
+- **Transport of Diluted Species** (unipolar ion space-charge density $\rho_q$ driven by drift $\mu_q \mathbf{E}$ and convection $\mathbf{u}$)
+- **Laminar / Turbulent Fluid Flow** (momentum transfer from the Coulomb body force $\rho_q \mathbf{E}$ and collector aerodynamic drag)
+
+Because the electrical and aerodynamic fields have very different spatial gradients, we solved the problem on **two dedicated meshes**: an **electrical mesh** heavily refined around the thin wire emitter to resolve the steep potential gradient, and a **structured aerodynamic mesh** with boundary-layer inflation around the collector airfoil and downstream wake.
+
+<div class="fig-grid-2">
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/comsol_mesh_electrical.jpg" alt="COMSOL electrical mesh refined around emitter" />
+    <figcaption>Electrical mesh: isotropic refinement around the emitter wire to capture steep potential and space-charge gradients.</figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/comsol_mesh_aero.jpg" alt="COMSOL aerodynamic mesh with boundary layer around collector" />
+    <figcaption>Aerodynamic mesh: structured boundary-layer and wake resolution around the collector airfoil.</figcaption>
+  </figure>
+</div>
+
+<div class="fig-grid-2">
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/comsol_potential.jpg" alt="COMSOL electric potential field between emitter and collector" />
+    <figcaption>Solved electric potential field <i>V</i> (up to 20 kV) from the emitter wire to the grounded collector.</figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/comsol_velocity.jpg" alt="COMSOL induced ionic wind velocity magnitude field" />
+    <figcaption>Induced airflow velocity magnitude (m/s), showing acceleration through the drift region and wake behind the airfoil.</figcaption>
+  </figure>
+</div>
+
+---
+
+## Experimental Characterization & Modular Prototyping
+
+To validate the scaling theory across a wide geometric matrix, we designed and built a modular test rig in **SolidWorks** and manufactured interchangeable collector airfoils (`C15` to `C100` chords, `2` to `14 mm` thicknesses) via **3D printing**. The rig allows independent adjustment of electrode gap $d$, inter-collector spacing $S$, and single-emitter (SE) vs. double-emitter (DE) configurations.
+
+<figure class="light-fig fig-narrow" style="margin: 1.75rem auto;">
+  <img src="/images/projects/ehd/tsetup.png" alt="Annotated CAD assembly of the modular EHD thruster test rig" />
+  <figcaption>
+    Modular EHD test rig showing the emitter base, collector base, interchangeable 3D-printed NACA collectors, and three-cell force-balance ring.
+    <a href="/images/projects/ehd/tsetup.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+  </figcaption>
+</figure>
+
+<figure class="fig-narrow" style="margin: 1.75rem auto;">
+  <img src="/images/projects/ehd/signal_conditioner.png" alt="Custom rack-mounted force-balance signal conditioner" />
+  <figcaption>Custom rack-mounted force-balance signal conditioner and readout unit built to resolve millinewton-level net thrust.</figcaption>
+</figure>
+
+### Experimental Pareto Trade-Offs ($C_{TPe}$ vs. $C_{TAe}$)
+
+Sweeping collector thickness, spacing $S$, and emitter layout reveals a clear Pareto front between **thrust-to-power efficiency ($C_{TPe}$)** and **surface thrust density ($C_{TAe}$)**. Thinner collectors (`C25T2`, `C25T6`) consistently outperform thicker profiles by minimizing parasitic aerodynamic drag, while Double Emitter (DE) arrays shift the efficiency ceiling upward.
+
+<div class="fig-grid-3">
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/pareto_se.svg" alt="Pareto curves for Single Emitter configurations" />
+    <figcaption>
+      Single Emitter (SE) Pareto fronts across thickness ratios.
+      <a href="/images/projects/ehd/pareto_se.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+    </figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/pareto_de.svg" alt="Pareto curves for Double Emitter configurations" />
+    <figcaption>
+      Double Emitter (DE) Pareto fronts showing higher efficiency.
+      <a href="/images/projects/ehd/pareto_de.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+    </figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/ehd/pareto_se_vs_de.svg" alt="Single vs Double Emitter Pareto comparison" />
+    <figcaption>
+      Direct SE vs. DE comparison (arrows: increasing spacing <i>S</i>).
+      <a href="/images/projects/ehd/pareto_se_vs_de.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+    </figcaption>
+  </figure>
+</div>
+
+### Optimized Operating Configurations
+
+From the experimental campaign, two benchmark configurations emerge depending on mission priorities:
+
+| Configuration | $C_{TAe}$ | Thrust Density ($T/A$) | $C_{TP}$ | Thrust-to-Power ($T/P$) | Power Density ($P/A$) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **`S10SE` (Compact High-Thrust)** | 0.39 | **4.42 N/m²** | 0.55 | 3.50 N/kW | 1.25 kW/m² |
+| **`S40DE` (High-Efficiency)** | 0.22 | 1.94 N/m² | 0.79 | **5.06 N/kW** | 0.38 kW/m² |
+
+---
+
+## SEM Microscopy & Electrode Degradation
+
+High-voltage corona discharge subjects thin emitter electrodes to continuous ion bombardment, local heating, and airborne particulate deposition. To verify geometric tolerances and characterize wear, we performed **Scanning Electron Microscopy (SEM)** across wire emitters (2,000× to 4,000×) and metallic blade/foil emitters.
+
+<div class="fig-grid-2">
+  <figure>
+    <img src="/images/projects/ehd/sem_new1.png" alt="SEM micrograph of fresh emitter wire" />
+    <figcaption>
+      Fresh emitter wire: clean drawn surface prior to high-voltage operation.
+      <a href="/images/projects/ehd/sem_new1.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+    </figcaption>
+  </figure>
+  <figure>
+    <img src="/images/projects/ehd/sem_used1.png" alt="SEM micrograph of corona-aged emitter wire" />
+    <figcaption>
+      Corona-aged emitter wire: visible surface pitting, erosion, and particulate buildup.
+      <a href="/images/projects/ehd/sem_used1.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
+    </figcaption>
+  </figure>
+</div>
+
+Beyond wire erosion, SEM inspection of alternative **blade and foil emitters** (with edge radii on the order of $1\ \mu\text{m}$) revealed critical manufacturing constraints: abrasive-disk cutting below $3\text{ mm}$ chord induced thermal warping and edge burrs that violated the tight gap tolerance, while controlled wet-cutting and fine-grit polishing preserved edge uniformity. These metrology findings directly guided the electrode fabrication protocol for our follow-up blade-emitter study.
+
+---
+
+## COMSOL Models & Publications
+
+- **COMSOL Multiphysics Files:** The `.mph` simulation models (geometry, dual-mesh setup, and coupled physics definitions) can be shared upon request via the [Contact](/contact) page.
+- **Journal Articles:**
+  - O. Kahol, M. Belan, M. Pacchiani, D. Montenero, *"Scaling relations for the geometry of wire-to-airfoil atmospheric ionic thrusters"*, **Journal of Electrostatics**, Vol. 123, 103815, 2023 ([DOI](https://www.sciencedirect.com/science/article/pii/S0304388623000244))
+  - M. Belan, J. Baldo, O. Kahol, D. Montenero, *"Blade emitters for atmospheric ionic thrusters"*, **Journal of Physics D: Applied Physics**, Vol. 57, No. 19, 2024 ([DOI](https://dx.doi.org/10.1088/1361-6463/ad266a))

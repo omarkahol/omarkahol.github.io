@@ -1,0 +1,112 @@
+---
+title: "REGIM: Electromagnetic Regenerative Shock Absorber"
+subtitle: "Multiphysics design, power-electronics integration, and testing of an energy-harvesting damper for agricultural machinery"
+summary: "Multidisciplinary R&D project with Frandent Group SRL (Alta Scuola Politecnica) to replace conventional hydraulic dampers with an electromagnetic regenerative shock absorber."
+category: "Hardware & Prototyping"
+tags: ["COMSOL", "Multiphysics", "Electromagnetics", "Power Electronics", "Prototyping"]
+featured: false
+status: "published"
+year: "2021–2023"
+metrics:
+  - label: "Industrial Partner"
+    value: "Frandent Group SRL"
+  - label: "Team Size"
+    value: "6 Engineers"
+  - label: "Program"
+    value: "PoliMi · PoliTo ASP"
+  - label: "Core Domain"
+    value: "COMSOL · EM · Power Elec."
+---
+
+## Overview & Industrial Context
+
+Conventional shock absorbers suppress mechanical vibrations by dissipating kinetic energy as waste heat. The **REGIM** project brings an **electromagnetic regenerative damper** to the agricultural machinery sector, recovering vibration energy and converting it into usable electrical power.
+
+Developed in collaboration with **Frandent Group SRL** (an Italian manufacturer of agricultural equipment) within the **Alta Scuola Politecnica** honours program, REGIM targets direct drop-in replacement of conventional dampers to lower energy consumption and improve overall machine efficiency.
+
+---
+
+## Project Video
+
+<div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: var(--radius-sm); border: 1px solid var(--border); margin: 1.75rem 0;">
+  <iframe
+    src="https://www.youtube-nocookie.com/embed/YUNflGBTM7E"
+    title="REGIM Electromagnetic Regenerative Shock Absorber"
+    style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;"
+    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+    allowfullscreen
+  ></iframe>
+</div>
+
+---
+
+## Engineering Scope
+
+- **Multiphysics Optimization:** Coupled electromagnetic and mechanical modeling to maximize energy harvesting while matching target damping characteristics across agricultural operating conditions.
+- **Power Electronics & Battery Interface:** Design of the conditioning and rectification circuitry required to transfer harvested AC/pulsed power safely into an onboard battery system.
+- **Sustainable Electrification:** Supports sustainable mechanization in line with UN Sustainable Development Goals 2 (Zero Hunger), 7 (Affordable and Clean Energy), and 12 (Responsible Consumption and Production).
+
+---
+
+## Multiphysics COMSOL Design & Implementation
+
+To size the electromagnetic actuator before prototyping, we built a **2D axisymmetric COMSOL Multiphysics** model coupling **Magnetic Fields**, **Moving Mesh** (for the reciprocating permanent-magnet stack), **Electrical Circuits**, and **Heat Transfer**.
+
+- **Electromagnetic & Mechanical Coupling:** The moving magnet array induces three-phase EMF across the stationary copper stator windings while generating a velocity-proportional Lorentz damping force.
+- **Thermal Dissipation Analysis:** Coupled Joule and eddy-current heating was simulated over continuous vibration cycles to verify coil insulation limits without external cooling.
+- **Parametric & Tolerance Studies:** Sweeps over excitation frequency (`5–20 Hz`), air-gap clearance, stroke amplitude, and manufacturing tolerances (`ToleranceModelling.mph`, `TuneDamping.mph`) guided the final winding geometry and rectifier design.
+
+<div class="fig-grid-2">
+  <figure class="light-fig">
+    <img src="/images/projects/regim/comsol_geometry.png" alt="COMSOL 2D axisymmetric geometry of the REGIM electromagnetic damper" />
+    <figcaption>2D axisymmetric COMSOL geometry showing the reciprocating magnet stack, stator windings, and outer back-iron shell.</figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/regim/comsol_thermal.png" alt="COMSOL thermal field distribution in the REGIM damper" />
+    <figcaption>Coupled thermal simulation showing temperature rise (K) in the stator coils under continuous cycling.</figcaption>
+  </figure>
+</div>
+
+<div class="fig-grid-2">
+  <figure class="light-fig">
+    <img src="/images/projects/regim/comsol_flux.png" alt="Coil concatenated magnetic flux vs stroke position" />
+    <figcaption>Concatenated magnetic flux (Wb) across a 30 mm stroke, used to tune pole pitch and coil placement.</figcaption>
+  </figure>
+  <figure class="light-fig">
+    <img src="/images/projects/regim/comsol_voltages.png" alt="Three-phase induced line voltages AB, BC, CA at 5 Hz" />
+    <figcaption>Simulated three-phase line voltages (AB, BC, CA) at 5 Hz excitation feeding the power-electronics rectifier.</figcaption>
+  </figure>
+</div>
+
+---
+
+## Executive Poster & Full Report
+
+<figure class="light-fig" style="margin: 1.75rem 0;">
+  <img src="/images/projects/regim/regim_poster.png" alt="REGIM Project Executive Poster" />
+  <figcaption>REGIM Executive Poster summarizing system architecture, multiphysics modeling, power electronics, and experimental validation.</figcaption>
+</figure>
+
+<div style="display: flex; gap: 0.85rem; flex-wrap: wrap; margin: 1.25rem 0;">
+  <a href="/images/projects/regim/REGIM_poster.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-secondary">
+    Download Executive Poster (PDF) ↗
+  </a>
+  <a href="/images/projects/regim/REGIM.pdf" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+    Download Full Technical Report (PDF) ↗
+  </a>
+</div>
+
+---
+
+## Partners & Team
+
+- **External Partner:** Frandent Group SRL
+- **Principal Academic Tutor:** Giovanni Maizza (Department of Applied Science and Technology, Politecnico di Torino)
+- **Academic Tutors:** Luigi Piegari (DEIB, Politecnico di Milano), Umid Jamolov (DISAT, Politecnico di Torino)
+- **Multidisciplinary Team:**
+  - Omar Kahol (Aeronautical Engineering, Politecnico di Milano)
+  - Andrea Proietti (Mechatronic Engineering, Politecnico di Torino)
+  - Duc Tan Tran (Electronic Engineering, Politecnico di Torino)
+  - Francesca Stobbione (Production Engineering, Politecnico di Torino)
+  - Lorenzo Mai (Physics Engineering, Politecnico di Milano)
+  - Stefano Cerutti (Electronic Engineering, Politecnico di Torino)
