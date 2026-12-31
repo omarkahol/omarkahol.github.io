@@ -388,6 +388,16 @@ html[data-theme='dark'] .astro-code span {
   margin-right: auto;
 }
 
+.fig-balanced {
+  max-width: 700px;
+  margin: 1.75rem auto;
+}
+
+.fig-medium {
+  max-width: 860px;
+  margin: 1.75rem auto;
+}
+
 @media (max-width: 720px) {
   .fig-grid-2,
   .fig-grid-3 {
