@@ -1,6 +1,6 @@
 ---
-title: "Earth Digital Twin: Planetary Kriging, Virtual Weather Stations & Solar Planning"
-subtitle: "A native C++20 spatio-temporal inference engine fusing physical climate models with 100k+ global sensors for uncertainty-aware environmental modeling and PV/battery sizing"
+title: "Earth Digital Twin"
+subtitle: "A native C++20 spatio-temporal inference engine fusing physical climate models with 100k+ global sensors for uncertainty-aware environmental modeling"
 summary: "A planetary environmental digital twin built in C++20 using Bayesian Universal Kriging on S² to turn 100k+ global weather stations and physical climate baselines into a Virtual Weather Station and Solar/BESS planner."
 category: "Solvers & Tooling"
 tags: ["C++20", "Kriging", "UQ", "Digital Twin", "Solar PV", "BESS"]
@@ -21,22 +21,25 @@ metrics:
 
 import SolarReportViewer from '../../components/SolarReportViewer.astro';
 
-## Digital Twins & Why Kriging
+## Digital Twins
 
-Building a reliable digital twin of a physical system requires combining two imperfect sources of truth: **first-principles physical models** (which capture large-scale structure and conservation laws, but carry local bias) and **real-world sensors** (which are accurate locally, but sparse and noisy).
+Building a reliable digital twin of a physical system requires combining two imperfect sources of truth: **first-principles physical models** (which capture large-scale structure and conservation laws, but biased) and **real-world sensors** (which are accurate locally, but sparse and noisy).
 
-**Kriging** (Gaussian Process regression) is one of the simplest yet most effective tools for bridging them as a **spatio-temporal interpolator**:
-- **Physics-informed prior:** It decomposes any field into a deterministic physical trend (elevation lapse rates, climatology, radiative transfer) plus a spatially and temporally correlated residual.
-- **Exact closed-form uncertainty:** Unlike black-box neural interpolators, Kriging returns both the best linear unbiased estimate and a calibrated **posterior variance** at every unsampled point, naturally widening where sensors are sparse.
-- **Principled data fusion:** Multi-fidelity Co-Kriging lets dense, noisy citizen/IoT stations and sparse, high-precision meteorological networks inform the same latent field without ad-hoc blending.
+**Kriging** (Gaussian Process regression) is one of the simplest yet most effective tools for bridging them, hence it is also one of my favourite tool. It works by combining:
+- **Physics-informed prior:** A (complex) mathematical/physical model, which we can evaluate at every point of the earth surface. For example, at each point in time we know the exact sun position and inclination; combined with a terrain model, we can compute an estimate of the solar irradiance. Unfortunately, the real world is much more complex (clouds, ... etc).
+- **Sensors:** Sensors provide (hopefully unbiased) estimates of the quantity at discrete points in space and time.
+
+Combining these two sources of truths yields a **posterior** estimate of the quantity of interest at every point in space and time. As new sensor data arrives, this posterior is constantly refined. Gaussian Processes integrate very well with this Bayesian Framework and are a perfect tool for creating a virtual meteo-station anywhere on earth!
 
 ---
 
 ## Earth as a Testbed: A Virtual Weather Station Anywhere
 
-The Earth's surface is the ideal testbed for spatio-temporal Kriging. We have high-resolution physical climate baselines (1 km CHELSA v2.1 temperature, 10 m AWS Terrarium DEM horizon/sky-view-factor, wind-shear profiles, Ineichen-Perez clear-sky solar radiation, and PVGIS-ERA5 reanalysis) alongside **100,000+ live and historical ground sensors** across 40+ global networks (NMHS, METAR, SYNOP, GHCNh, MADIS, ocean buoys, and citizen IoT).
+The Earth's surface is the ideal testbed for spatio-temporal Kriging. We have high-resolution physical climate baselines (simple temperature maps, elevation profiles, wind-shear profiles, clear-sky solar radiation models, and satellite data) alongside **100,000+ ground sensors** across 40+ global networks (NMHS, METAR, SYNOP, GHCNh, MADIS, ocean buoys, and citizen IoT).
 
-By detrending observations against the physical baseline, filtering outliers via **CrowdQC** and elevation-aware deduplication, and running Bayesian Universal Kriging on the sphere $S^2$, the engine synthesizes a **Virtual Weather Station (VWS)** at any coordinate on Earth with calibrated 95% confidence intervals.
+By combining observations against the physical baseline, filtering outliers via **CrowdQC**, and running Bayesian Universal Kriging on the sphere $S^2$, the engine synthesizes a **Virtual Weather Station (VWS)** at any coordinate on Earth with calibrated 95% confidence intervals!
+
+Look at an example below:
 
 <div class="fig-grid-2">
   <figure class="light-fig">
@@ -56,18 +59,24 @@ By detrending observations against the physical baseline, filtering outliers via
 
 ---
 
-## Native 3D Globe & Live Kriging Interface
+## The Live Kriging Interface
+
+An engine constantly fetches data coming from ground sensors and updates the GP prior. A GUI allows the user to inspect the field at every point in space.
 
 <figure style="margin: 1.75rem 0;">
   <img src="/images/projects/earth/earth_app_screenshot.png" alt="Native C++20 Earth 3D Metal globe showing European temperature sensors and live LOOCV Kriging hyperparameters" />
   <figcaption>
-    Native C++20 / Metal / SDL3 3D globe rendering thousands of live European ground stations, the interpolated temperature field, and LOOCV-fitted Matérn-3/2 Kriging hyperparameters.
+    Native C++20 globe rendering thousands of live European ground stations, the interpolated temperature field, and LOOCV-fitted Matérn-3/2 Kriging hyperparameters.
   </figcaption>
 </figure>
 
+Right clickin on a single point in space queries the precise interpolator, which computes the required value with its confidence interval.
+
+But first, a very important question, are we querying all 100k+ sensors at the same time? No, that would be terribly inefficient. First, for fast visuals, at each zoom level we query only a subset of these sensors, this makes the application fast. As we query a precise point we use only the N closest sensors (in space and time), where N is determined based on the spatio-temporal correlation length. In a nutshell, evaluating the Relative Humidity in Sicily does not really use a sensor active 23h ago in Siberia, as it likely would not add any useful information.
+
 ---
 
-## Mathematical Grounding
+## Mathematical Details
 
 On the spherical Earth manifold $S^2$, the environmental field $Z(\mathbf{x}, t)$ at coordinate $\mathbf{x} = (\phi, \lambda, z)$ and time $t$ is modeled as a physical baseline trend $m(\mathbf{x}, t)$ plus a zero-mean Gaussian Process residual:
 
@@ -81,14 +90,19 @@ When multiple sensor tiers or reanalysis products are combined, a 3-level autore
 
 ---
 
-## Major Use Case: Solar Panel & Battery Sizing Planner
+## Major Use Case: Solar Panel Sizing Planner
 
-A Virtual Weather Station with calibrated uncertainty becomes immediately actionable when coupled to **solar cell physics** and an **economics & battery dispatch module**.
+This digital twin becomes extremely useful when we combine it with a solar panel (economics and physics) module! We can answer a very important engineering/economics question, i.e. how many solar panels should I buy for my house? What is the required battery capacity?
 
-For any site on Earth, the planner combines:
-1. **Site-Specific Solar & Thermal Physics:** 10 m DEM horizon shading (Dozier-Frew), Perez 1990 tilted irradiance transposition, Martin-Ruiz incidence angle modifiers (IAM), and Faiman NOCT cell-temperature derating.
-2. **20-Year Monte Carlo Bankability:** Jointly propagates Kriging interpolation error, inter-annual weather variability (IAV), sensor uncertainty, and panel degradation to produce bankable **P50 / P90** yield distributions.
-3. **PV + Battery (BESS) Economics:** Simulates hourly household load, self-consumption, grid export, and battery cycling to answer the two questions that matter most to homeowners and project developers: **where to position and tilt the array**, and **how much PV and battery capacity is economically worth adding** given local tariffs and CAPEX.
+A virtual whether station allows us to investigate the temperature and solar power yield of each point in space over the past 20+ years! Feeding these information to a solar cell physics module (efficiency and yield as a function of T and I) and a economics module (energy cost, ...) we can produce precise calculations and answer:
+
+1. **Expected Yield** Given my house orientation and roof inclination, and the location whether, how much power can I extract on each day?
+2. **Optimality** What is the optimal inclination and orientation of the panbel and how far away is my house from this value?
+3. **Buy and Sell**: How much energy am I expected to buy, produce and sell each day of each month?
+4. **Efficiency**: How efficient are my solar cells? Is the temperature too high?
+5. **Losses**: Where does my system loose energy (temperature, inverter, ...)?
+6. **Sizing** How much power and storage should I buy? This is clearly the most important question.
+7. **Economics** When will my investment become profitable?
 
 ### Example Output: 10 kWp PV + 10 kWh BESS Pre-Feasibility Report
 

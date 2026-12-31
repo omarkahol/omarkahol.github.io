@@ -26,12 +26,7 @@ const projects = defineCollection({
     title: z.string(),
     subtitle: z.string(),
     summary: z.string(),
-    category: z.enum([
-      'CFD & Simulation',
-      'ML & Uncertainty Quantification',
-      'Solvers & Tooling',
-      'Hardware & Prototyping',
-    ]),
+    category: z.string(),
     tags: z.array(z.string()).default([]),
     featured: z.boolean().default(false),
     status: z.enum(['published', 'in-progress']).default('published'),

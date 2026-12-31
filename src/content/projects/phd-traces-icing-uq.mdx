@@ -1,5 +1,5 @@
 ---
-title: "Double PhD (MSCA TRACES): Robust Bayesian Calibration & Emulation"
+title: "PhD Dissertation"
 subtitle: "Quantifying model-form error in complex physics simulators across aerospace icing, hypersonic catalysis, and experimental wind tunnels"
 summary: "Double PhD research between INRIA (École Polytechnique) and Politecnico di Milano within the Horizon Europe MSCA TRACES network, uniting Bayesian calibration under model discrepancy with VKI and TerraXcube wind-tunnel collaborations."
 category: "ML & Uncertainty Quantification"
@@ -61,18 +61,12 @@ In collaboration with **VKI**, we tackled the inverse problem of inferring nitro
 - **Challenge:** Fewer than 10 sparse experimental stagnation heat-flux observations, unmeasured reservoir temperature $T_0$, and systematic model bias between 0D/1D boundary-layer models and full 3D reacting CFD.
 - **Solution:** Built a multi-fidelity Gaussian Process surrogate in `cmp++` fusing 160 coarse-grid `US3D` HPC runs with high-fidelity `US3D` simulations, and validated CMP calibration against fast stagnation-line solvers (`STAGLINE`), successfully recovering physical catalytic efficiencies even under mis-specified models.
 
-<figure class="fig-narrow" style="margin: 1.75rem auto;">
-  <img src="/images/projects/phd/vki_plasmatron.png" alt="High-enthalpy supersonic air jet in the VKI Plasmatron wind tunnel" />
-  <figcaption>High-enthalpy supersonic plasma jet over the calorimeter probe in the VKI Plasmatron facility.</figcaption>
-</figure>
-
 ### 2. Icing Wind Tunnel Digital Twin (TerraXcube, EURAC Research, Bolzano)
 
 In collaboration with **EURAC Research** at the **TerraXcube** icing wind tunnel in Bolzano, I built a probabilistic digital twin to map tunnel control inputs (fan speed, water/air nozzle pressures, temperatures) to **EASA CS-25 Appendix C** certification targets: air velocity ($V$), Median Volumetric Diameter ($\text{MVD}$), and Liquid Water Content ($\text{LWC}$).
 
 - **End-to-End Instrumentation & Data Pipeline:** Built the full data-cleaning and measurement-UQ chain from raw facility logs, including Pitot-tube velocity calibration, Particle Droplet Image Analysis (PDIA) for $\text{MVD}$, and standard-formula $\text{LWC}$ extraction from ~300 s iced-cylinder accretion photos.
 - **Chained Gaussian Process Architecture:** Modeled the physical dependency chain $V \to \text{MVD}(V) \to \text{LWC}(V, \text{MVD})$ in `Python`/`PyTorch`, propagating measurement and model uncertainty into **calibrated 90% predictive confidence intervals**.
-- **Operational Impact:** Integrated directly into the tunnel operators' existing **Excel** workflow for test-matrix planning and experimental design.
 
 ---
 

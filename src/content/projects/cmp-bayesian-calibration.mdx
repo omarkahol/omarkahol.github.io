@@ -1,8 +1,8 @@
 ---
-title: "CMP++: Uncertainty Quantification, Surrogates & Calibration in C++"
-subtitle: "A modular C++20/Python library for Gaussian Processes, Sobol sensitivity, Bayesian optimization, and MCMC, demonstrated on transonic SU2 CFD"
-summary: "An engineering-grade UQ and surrogate modeling toolkit built in C++20 with Python bindings, showcased on a 2D transonic NACA0012 aerodynamic study using SU2_CFD."
-category: "ML & Uncertainty Quantification"
+title: "CMP++: Uncertainty Quantification library in C++"
+subtitle: "A modular C++20 library for different UQ needs, including Gaussian Processes, Sobol sensitivity, Bayesian optimization, and MCMC."
+summary: "An engineering-grade UQ and surrogate modeling toolkit built in C++20 with attention to engineering needs."
+category: "ML & UQ"
 tags: ["C++20", "Python", "SU2 CFD", "Gaussian Processes", "Sobol", "MCMC"]
 featured: true
 status: "published"
@@ -11,23 +11,23 @@ repoUrl: "https://github.com/omarkahol/cmp"
 demoUrl: "https://omarkahol.github.io/cmp/"
 paperUrl: "https://dx.doi.org/10.1115/1.4071071"
 metrics:
-  - label: "Surrogate Accuracy (SU2)"
-    value: "R² = 0.9996"
-  - label: "GP Inference Speed"
+  - label: "Surrogate Accuracy (on a CFD test case)"
+    value: "R² = 99.9%"
+  - label: "Fast GP Inference Speed (on a CFD test case)"
     value: "3.5 µs/eval"
-  - label: "15k MCMC Samples"
+  - label: "for a total of 15k MCMC Samples"
     value: "48 ms"
   - label: "Core Stack"
-    value: "C++20 · Eigen · NLopt"
+    value: "C++20"
 ---
 
 import CmpExplorer from '../../components/CmpExplorer.astro';
 
 ## Overview
 
-High-fidelity physics solvers (CFD, FEM, multiphysics) are too expensive to call thousands of times inside design optimization, global sensitivity studies, or Bayesian inverse problems.
+High-fidelity physics solvers (CFD, FEM, multiphysics) are very expensive to query; making them incompatible with UQ workflows, which require thousands of samples.
 
-**`CMP++`** is a C++20 numerical library with OpenMP parallelism and Python bindings, built to wrap deterministic simulators in fast, uncertainty-aware probabilistic workflows.
+**`CMP++`** is a C++20 numerical library with OpenMP parallelism, built to wrap deterministic solvers and perform fast, uncertainty-aware probabilistic workflows.
 
 ---
 
@@ -62,6 +62,8 @@ The library provides composable modules for end-to-end engineering uncertainty q
   </div>
 </div>
 
+An example of how to use the library:
+
 ```cpp
 // Fit a 2D ARD Gaussian Process in CMP++ and compute Sobol indices
 auto kernel = cmp::covariance::Constant::make(0)
@@ -78,9 +80,9 @@ auto [mean_idx, var_idx] = sobol.computeWithBootstrap(Y_grid, 30, 42);
 
 ---
 
-## Case Study: Transonic NACA0012 (`SU2_CFD` × `CMP++`)
+## A Case Study: Transonic NACA0012 (`SU2` × `CMP++`)
 
-To demonstrate `CMP++` on a concrete aerospace workflow, we coupled it with **`SU2_CFD`** solving 2D inviscid compressible Euler flow around a **NACA0012** airfoil across the transonic envelope:
+To demonstrate `CMP++` on a concrete aerospace workflow, I coupled it with **`SU2`** solving 2D inviscid compressible Euler flow around a **NACA0012** airfoil across the transonic envelope:
 
 $$M_\infty \in [0.65, 0.85], \qquad \alpha \in [0.0^\circ, 4.0^\circ]$$
 
@@ -89,25 +91,25 @@ As freestream Mach crosses the critical threshold, a supersonic pocket forms on 
 <figure style="margin: 1.75rem 0;">
   <img src="/images/projects/cmp/su2_mach_regimes.png" alt="SU2 Mach number contours across subsonic, transonic onset, and strong shock regimes" />
   <figcaption>
-    Real <code>SU2_CFD</code> Euler Mach contours around NACA0012 (dashed white line: <i>M</i> = 1.0 sonic boundary).
+    Real <code>SU2</code> Euler Mach contours around NACA0012 (dashed white line: <i>M</i> = 1.0 sonic boundary).
     <a href="/images/projects/cmp/su2_mach_regimes.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
   </figcaption>
 </figure>
 
 ### 1. Real-Data Surrogate Explorer
 
-We ran **24 Latin Hypercube `SU2_CFD` training simulations** and **6 held-out validation runs**, then trained 2D ARD Gaussian Processes in `CMP++` for Lift ($C_L$) and Drag ($C_D$). Adjust the Angle of Attack below to inspect the `CMP++` GP predictions, ±2σ uncertainty bands, and nearby `SU2_CFD` runs:
+I ran **24 Latin Hypercube `SU2_CFD` training simulations** and **6 held-out validation runs**, then trained 2D Gaussian Processes in `CMP++` for Lift ($C_L$) and Drag ($C_D$ and pitching moment $C_M$). Adjust the Angle of Attack below to inspect the `CMP++` GP predictions with ±2σ uncertainty bands:
 
 <CmpExplorer />
 
 ### 2. Surrogate Surface & Out-of-Sample Validation
 
-Once trained, `CMP++` evaluates **625 operating points in 2.16 ms** (`3.5 µs/eval`), achieving **$R^2 = 0.9999$ on $C_L$** and **$R^2 = 0.9996$ on $C_D$** across the 6 held-out `SU2_CFD` validation runs.
+Once trained, `CMP++` evaluates **625 operating points in 2.16 ms** (`3.5 µs/eval`), achieving **$R^2 > 99\%$ on $C_L$** and **$R^2 > 99\%$ on $C_D$** across 6 held-out `SU2` validation runs.
 
 <figure style="margin: 1.75rem 0;">
   <img src="/images/projects/cmp/cmp_surrogate_surface.svg" alt="CMP++ GP drag response surface and out-of-sample SU2 validation parity plot" />
   <figcaption>
-    Left: <code>CMP++</code> GP drag surface <i>C</i><sub>D</sub>(<i>M</i><sub>∞</sub>, α) with 24 training and 6 validation <code>SU2_CFD</code> points. Right: Held-out parity plot with ±2σ credible bars.
+    Left: <code>CMP++</code> GP drag surface <i>C</i><sub>D</sub>(<i>M</i><sub>∞</sub>, α) with 24 training and 6 validation <code>SU2</code> points. Right: Held-out parity plot with ±2σ credible bars.
     <a href="/images/projects/cmp/cmp_surrogate_surface.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
   </figcaption>
 </figure>

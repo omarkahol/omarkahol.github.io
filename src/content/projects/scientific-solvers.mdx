@@ -1,5 +1,5 @@
 ---
-title: "Custom Scientific & Engineering Solvers"
+title: "Custom Engineering Solvers"
 subtitle: "Six first-principles numerical tools built in C++20 and Python spanning rotor free-wake UVLM, conformal mapping, 3D Morino BEM, hypersonic Newtonian impact, nonlinear FEM, and post-shock chemistry"
 summary: "A suite of custom engineering solvers built from scratch: C++20 UVLM rotor solver, conformal Karman-Trefftz + Theodorsen airfoil solver and O-grid mesher, 3D Morino BEM, hypersonic Newtonian impact, pyStruct nonlinear FEM & semi-monocoque solver, and hyShock++."
 category: "Solvers & Tooling"
@@ -20,13 +20,17 @@ metrics:
 
 import PdfViewer from '../../components/PdfViewer.astro';
 
-Off-the-shelf simulation packages are not always the right tool for early-stage design, rapid sweeps, or specialized multiphysics. Below is a suite of **custom numerical solvers and mesh generators** built from first principles in **C++20** and **Python**, spanning unsteady rotorcraft wakes, conformal potential flow, 3D wing boundary elements, hypersonic re-entry, structural mechanics, and reacting shock relaxation. Each open-source tool links to its own repository below.
+Sometimes, off-the-shelf simulation packages are not the right tool for early-stage designs, rapid parametric sweeps or specialized multiphysics. As an engineer, I am capabla of developing custom tools that integrate well in my workflow and provide advanced capabilities. I always curate all the different aspects of these tools, from the API design, to the libraries they leverage and their verification and validation. I am capable of writing high-performance code myself or use agentic-programming to write entire fuctions or classes, always owning the architecture, math and V&V phases.
+
+Below, you can find a series of tools that span multiple domains and use different stack:
 
 ---
 
 ## 1. `UVLM`: Unsteady Vortex Lattice Rotor Solver (`C++20`)
 
-An unsteady, free-wake aerodynamic solver for multi-blade rotors written in C++20 with `Eigen` for linear algebra, `OpenMP` for parallel Biot-Savart wake advection, and `vtu11` for ParaView-ready VTK output. ([GitHub Repository](https://github.com/omarkahol/UVLM))
+An unsteady, free-wake aerodynamic solver for multi-blade rotors written in C++20 with `Eigen` for linear algebra, `OpenMP` for parallelism, and `vtu11` for ParaView-ready VTK output. ([GitHub Repository](https://github.com/omarkahol/UVLM))
+
+Vortex Lattice Solvers are the ideal framework for quickly estimating the performance of rotor blades, a usecase in which RANS is often too expensive or complex for a preliminary design.
 
 ### Mathematical Formulation
 
@@ -34,18 +38,21 @@ At each time step $t_k$, bound vortex rings on the rotating blades satisfy the *
 
 $$\mathbf{A}\,\boldsymbol{\Gamma}(t_k) = -\left(\mathbf{V}_{\infty} + \mathbf{V}_{\text{rot}}(t_k) + \mathbf{V}_{\text{wake}}(t_k)\right) \cdot \mathbf{n}$$
 
-Each straight vortex segment $\mathbf{r}_1 \to \mathbf{r}_2$ induces velocity via a regularized **Biot-Savart kernel** with viscous core radius $r_c$ to avoid singularities during close blade-vortex interactions:
+Each straight vortex segment $\mathbf{r}_1 \to \mathbf{r}_2$ induces velocity via a regularized **Biot-Savart kernel** with viscous core radius $r_c$ (to avoid singularities during close blade-vortex interactions):
 
 $$\mathbf{v}_{\text{ind}}(\mathbf{x}) = \frac{\Gamma}{4\pi} \frac{\mathbf{r}_1 \times \mathbf{r}_2}{\left(|\mathbf{r}_1 \times \mathbf{r}_2|^2 + r_c^2 |\mathbf{r}_0|^2\right)} \left[ \mathbf{r}_0 \cdot \left(\frac{\mathbf{r}_1}{|\mathbf{r}_1|} - \frac{\mathbf{r}_2}{|\mathbf{r}_2|}\right) \right], \qquad \mathbf{r}_0 = \mathbf{r}_2 - \mathbf{r}_1$$
 
-Trailing-edge circulation is shed into a force-free wake and advected in time, while distant wake panels collapse into **discrete vortex particles (vortons)** after `n_collaps` steps and are retired after `n_destroy` steps. Aerodynamic loads on each panel combine steady circulatory lift and unsteady added-mass pressure via the **unsteady Kutta-Joukowski / Bernoulli theorem**:
+Trailing-edge circulation is shed into a force-free wake and advected in time, while distant wake panels collapse into **discrete vortex particles** (also called vortons) after `n_collaps`. Collapsing the wake into particles makes the solver faster, without sacrificing accuracy too much. Unfortunately, collapsing the wake is not enough as the number of vortons (and their interactions) will increase over time. For this reason, vortons are also destroyed after a set amount of steps; note, a better approach would be to let the vortons diffuse and loose strength over time, but fine tuning these constants is more like an art rather than rigorous science.
+
+
+Forces on each element are computed using the **unsteady Kutta-Joukowski theorem**:
 
 $$\mathbf{F}_j = \rho \left(\mathbf{V}_{\text{eff},j} \times \boldsymbol{\Gamma}_j\right) + \rho \frac{\partial \Gamma_j}{\partial t} S_j \mathbf{n}_j$$
 
 ### Solver Architecture (Input / Output)
 
-- **Input (`config.vlm`):** Blade count, chord, rotor radius, pitch, shaft tilt, time step `dt`, wake collapse/destruction thresholds, and freestream/RPM conditions.
-- **Outputs:** `output/solution_*.vtu` (`Base64Inline` unstructured grids with 3D `Velocity`, `Force`, `Gamma`, and `EntityType` fields) and `output/forces.csv`.
+- **Input File (`config.vlm`):** Blade count, chord, rotor radius, pitch, shaft tilt, time step `dt`, wake collapse/destruction thresholds, and freestream/RPM conditions.
+- **Outputs:** `solution_*.vtu` and `forces.csv`.
 
 <div class="fig-grid-2">
   <figure>
@@ -63,17 +70,19 @@ $$\mathbf{F}_j = \rho \left(\mathbf{V}_{\text{eff},j} \times \boldsymbol{\Gamma}
 
 ---
 
-## 2. `complex_foil`: Conformal Mapping Solver & O-Grid Mesher (`C++20`)
+## 2. `Complex Foil`: A panel-free inviscid solver
 
-A C++20 conformal-mapping engine that solves 2D potential flow around arbitrary airfoils and automatically generates **strictly orthogonal body-fitted O-grids** for high-fidelity viscous CFD (`SU2`).
+Complex analysis is a fascinating subject, but even more fascinating are its applications to aerodynamics. Potential flow solutions can be analytically computed over simple shapes, like cylinders, and they can be described by complex-valued functions ($w=u-iv$ is the complex velocity field).
+
+As it often happens in maths, beautiful ideas can have surprising engineering applications; this the case with conformal mapping: we can come up with well-behaved transformations that morphe cylinders into airfoils and transform the flow over a cylinder to the flow over an airfoil!
 
 ### Mathematical Formulation
 
-`complex_foil` maps the physical airfoil $z$-plane conformally onto the unit circle $\zeta$-plane in two stages:
-1. **Karman-Trefftz Transform:** Removes the trailing-edge wedge singularity of angle $\tau$ using $n = 2 - \tau/\pi$, mapping the airfoil to a smooth near-circle $\zeta_p$:
-   $$\frac{z - n z_{\text{TE}}}{z - n z_{\text{LE}}} = \left(\frac{\zeta_p - z_{\text{TE}}}{\zeta_p - z_{\text{LE}}}\right)^n$$
-2. **Theodorsen-Garrick Iteration:** Solves the periodic boundary perturbation $\varepsilon(\theta)$ between the near-circle and the exact unit circle $\zeta = R e^{i\theta}$ via FFT conjugate harmonic transforms:
-   $$\ln\left(\frac{\zeta_p}{R e^{i\theta}}\right) = \psi(\theta) + i\varepsilon(\theta), \qquad \varepsilon(\theta) = \mathcal{H}\{\psi(\theta)\}$$
+`Complex Foil` maps the physical airfoil $z$-plane conformally onto the unit circle $\zeta$-plane in two separate stages (transforms):
+
+1. **Karman-Trefftz Transform:** Removes the trailing-edge wedge singularity of angle $\tau$ using $n = 2 - \tau/\pi$, mapping the airfoil to a smooth near-circle (potato) $\zeta_p$:
+   $$\frac{z - n z_{\text{TE}}}{z - n z_{\text{LE}}} = \left(\frac{\zeta_p - z_{\text{TE}}}{\zeta_p - z_{\text{LE}}}\right)^n$$.
+2. **Theodorsen Transform:** Morphes the potato into exact unit circle $\zeta = R e^{i\theta}$ via a trasnform expressed as a Laurent series. Coefficients are computed via a clever combination of FFT and Iterative Schemes (the maths is quite complex, yikes!).
 
 In the mapped $\zeta$-plane, the **complex potential** for freestream $U_\infty$ at angle of attack $\alpha$ and circulation $\Gamma$ is known analytically, and the physical velocity field follows directly from the chain rule:
 
@@ -81,18 +90,22 @@ $$W(\zeta) = U_\infty \left(\zeta e^{-i\alpha} + \frac{R^2}{\zeta} e^{i\alpha}\r
 
 Enforcing the **Kutta condition** ($W'(\zeta_{\text{TE}}) = 0$) fixes the exact bound circulation $\Gamma = 4\pi U_\infty R \sin(\alpha - \alpha_0)$ and yields $C_p = 1 - |\mathbf{V}|^2 / U_\infty^2$.
 
-### Why It Beats a Standard Panel Method & Conformal Meshing
+### Why It Beats a Standard Panel methods
 
-- **Zero per-angle linear solve:** A panel method must re-assemble and solve an $N \times N$ matrix at every angle of attack $\alpha$. Once $z(\zeta)$ is computed **once** for a geometry, $W(\zeta)$ yields **exact closed-form $C_p$, lift, and velocity fields at any $\alpha$ in microseconds**.
-- **Orthogonal `.su2` O-Grid Generation:** Evaluating $z(r e^{i\theta})$ on a stretched polar grid $(r, \theta)$ automatically produces a strictly orthogonal boundary-layer mesh (`airfoil_mesh.su2`) ready for RANS simulations in `SU2`.
+You get it: the math is cool, but why should I care? Well, you'll be surprised:
+
+- **Zero linear solvers:** A panel method must re-assemble and solve an $N \times N$ matrix at every angle of attack $\alpha$. Once $z(\zeta)$ is computed **once** for a geometry, $W(\zeta)$ yields **exact closed-form $C_p$, lift, and velocity fields at any $\alpha$ in microseconds**.
+- **Conformal Mesh Generation:** This is possibly the coolest application, evaluating $z(r e^{i\theta})$ on a stretched polar grid $(r, \theta)$ automatically produces a conformal (a.k.a amazing) mesh. These meshes are mathematically guaranteed to be orthogonal (i.e. intersect at 90° angles) and nicely follow the boundary of the airfoil. This algorithm is therefore great for generating boundary-layer meshes, too bad it does not work in 3D!
 
 <figure style="margin: 1.75rem 0;">
   <img src="/images/projects/solvers/cf_mesh.png" alt="Conformal O-grid mesh generated by complex_foil with near-wall and leading-edge zoom" />
   <figcaption>
-    6,272-quad conformal O-grid generated by <code>complex_foil</code>: full domain, near-wall orthogonality, and leading-edge boundary-layer clustering.
+    6,272-quad conformal O-grid generated by <code>Complex Foil</code>: near-wall orthogonality and leading-edge boundary-layer clustering.
     <a href="/images/projects/solvers/cf_mesh.pdf" target="_blank" rel="noopener noreferrer">[PDF]</a>
   </figcaption>
 </figure>
+
+These meshes can be used for real CFD applications, see an example below:
 
 <div class="fig-grid-2">
   <figure>
@@ -113,9 +126,9 @@ Enforcing the **Kutta condition** ($W'(\zeta_{\text{TE}}) = 0$) fixes the exact 
 
 ---
 
-## 3. `NT-Morino`: 3D Wing Boundary Element & Viscous Strip Solver (`Python`)
+## 3. `GF-Aero`: 3D Wing BEM solver using Green Functions
 
-A modular 3D aerodynamic framework combining a parametric wing STL generator, Luigi Morino's 3D Boundary Element Method (BEM), and Trefftz-plane viscous strip postprocessing. ([GitHub Repository](https://github.com/omarkahol/NT-Morino))
+A modular 3D aerodynamic framework combining a parametric wing STL generator, 3D Boundary Element Method (BEM) solver that uses Green Functions, combined with viscous strip theory. ([GitHub Repository](https://github.com/omarkahol/NT-Morino))
 
 ### Mathematical Formulation
 
@@ -123,14 +136,14 @@ Using **Green's third identity** for the perturbation velocity potential $\phi$ 
 
 $$4\pi \phi(\mathbf{x}_i) = \iint_S \left( \phi \frac{\partial G}{\partial n} - G \frac{\partial \phi}{\partial n} \right) \text{d}S + \iint_W \Delta \phi_W \frac{\partial G}{\partial n} \, \text{d}S, \qquad G(\mathbf{x},\mathbf{y}) = \frac{1}{|\mathbf{x}-\mathbf{y}|}$$
 
-The wake doublet jump is fixed by the **Kutta condition** $\Delta \phi_W = \phi_{\text{upper}} - \phi_{\text{lower}}$ at the trailing edge. Panel influence integrals are evaluated analytically (Newman / van Oosterom), regularized via rank-1 gauge conditioning, and corrected for subsonic compressibility via the **Prandtl-Glauert** factor $\beta = \sqrt{1 - M_\infty^2}$ and **Karman-Tsien** scaling. Induced drag is computed in the far-field Trefftz plane, while viscous profile drag $C_{d0}(y/b)$ is added via strip theory:
+The wake doublet jump is fixed by the **Kutta condition** $\Delta \phi_W = \phi_{\text{upper}} - \phi_{\text{lower}}$ at the trailing edge. Viscous profile drag $C_{d0}(y/b)$ is added via strip theory:
 
 $$D_i = -\frac{\rho}{2} \int_{-b/2}^{b/2} \Gamma(y)\, w_i(y)\,\text{d}y, \qquad C_D = C_{D,i} + \frac{1}{S_{\text{ref}}} \int_{-b/2}^{b/2} c(y)\,C_{d0}\!\left(C_l(y), \text{Re}(y)\right)\text{d}y$$
 
 ### 3-Stage Architecture
 
-1. **`01_preprocess.py`:** Generates a watertight 2-manifold 3D wing `.stl` from UIUC airfoils with continuous thickness blending and rounded or flat wingtips.
-2. **`02_run.py`:** Solves the 6,510-panel Morino BEM system in **~7 seconds** via regularized LU factorization and exports `wing_solution.vtu`.
+1. **`01_preprocess.py`:** Generates a watertight 2-manifold 3D wing `.stl` from a config file.
+2. **`02_run.py`:** Solves the 6,510-panel BEM system in **~7 seconds** via regularized LU factorization and exports `solution.vtu`.
 3. **`03_postprocess.py`:** Evaluates spanwise $\alpha_i(y/b)$, $\Gamma(y/b)$, $C_l(y/b)$, and $C_d(y/b)$ breakdown, writing `aerodynamic_forces.dat` and publication plots.
 
 <figure class="fig-medium">
@@ -148,13 +161,16 @@ $$D_i = -\frac{\rho}{2} \int_{-b/2}^{b/2} \Gamma(y)\, w_i(y)\,\text{d}y, \qquad 
 
 ---
 
-## 4. Hypersonic Newtonian Theory Solver (`Python`)
+## 4. Hypersonic Newtonian Theory Solver
 
 A vectorized Python solver computing hypersonic aerodynamic forces, moments, and surface pressure distributions on arbitrary 3D `.stl` vehicles. ([GitHub Repository](https://github.com/omarkahol/Newtonian-Theory-CFD-solver))
 
 ### Mathematical Formulation
 
-In hypersonic flight ($M_\infty \gg 1$), **Modified Newtonian impact theory** relates local surface pressure on windward facets ($\sin\theta = \max(0, -\hat{\mathbf{V}}_\infty \cdot \hat{\mathbf{n}}) > 0$) to the stagnation pressure coefficient $C_{p,\max}$:
+In hypersonic flight ($M_\infty \gg 1$), computing aerodynamic forces can be (~) precisley done using Netwonian Theory, which models fluid particles as "bullets". This formulation is credited to Sir Isaac Newton, who hypothesized this mechanism to explain aerodyanmic forces. On the one hand, in subsonic regimes, the fluid behaves more like a continuum rather an independent stream of particles; but in hypersonic aerodynamics, Newton's insight is spot-on!
+
+
+**(Modified) Newtonian impact theory** relates local surface pressure on windward facets ($\sin\theta = \max(0, -\hat{\mathbf{V}}_\infty \cdot \hat{\mathbf{n}}) > 0$) to the stagnation pressure coefficient $C_{p,\max}$:
 
 $$C_p = C_{p,\max} \sin^2\theta, \qquad C_{p,\max} = \frac{2}{\gamma M_\infty^2} \left[ \left(\frac{(\gamma+1)^2 M_\infty^2}{4\gamma M_\infty^2 - 2(\gamma-1)}\right)^{\frac{\gamma}{\gamma-1}} \left(\frac{1 - \gamma + 2\gamma M_\infty^2}{\gamma + 1}\right) - 1 \right]$$
 
@@ -164,19 +180,21 @@ $$\mathbf{F} = -q_\infty \sum_k C_{p,k} A_k \hat{\mathbf{n}}_k, \qquad \mathbf{M
 
 ### Architecture (Input / Output)
 
-- **Inputs:** Triangular `.stl` vehicle mesh (`starshipv21.stl`) and `config.yaml` (Mach, $\alpha$, $\beta$, body axes, reference area/length, CG).
-- **Outputs:** `newtonian_solution.vtu`, `aerodynamic_summary.json`, and `aerodynamic_results.npz`.
+- **Inputs:** Triangular `.stl` vehicle mesh and `config.yaml` (Mach, $\alpha$, $\beta$, body axes, reference area/length, CG).
+- **Outputs:** `newtonian_solution.vtu` and `aerodynamic_forces.json`.
 
 <figure class="fig-balanced">
-  <img src="/images/projects/solvers/newtonian_starship.png" alt="Hypersonic Newtonian Cp distribution on Starship v2.1" />
+  <img src="/images/projects/solvers/newtonian_starship.png" alt="Hypersonic Newtonian Cp distribution on Starship" />
   <figcaption>Hypersonic surface pressure coefficient <i>C</i><sub>p</sub> on Starship v2.1 computed with ray-traced shadow detection.</figcaption>
 </figure>
 
+In this case, validating the solver is quite easy since the $C_P$ integration can be analytically performed over simple shapes, like spheres and cones.
+
 ---
 
-## 5. `pyStruct`: Structural FEM, Frame & Semi-Monocoque Solver (`Python`)
+## 5. `pyStruct`: Structural FEM, Frame & Semi-Monocoque Solver
 
-An object-oriented Python library built from scratch for aerospace structural sizing, combining three dedicated solvers for planar frames, nonlinear continuum solids, and thin-walled wing-box structures. ([GitHub Repository](https://github.com/omarkahol/pyStruct))
+An object-oriented Python library built from scratch for aerospace structural sizing, combining three dedicated solvers for planar frames, nonlinear continuum solids, and thin-walled wing-box structures (called monocoques). ([GitHub Repository](https://github.com/omarkahol/pyStruct))
 
 ### 5.1 Planar Frame Solver (`BEAM/BeamSolver.py`)
 
@@ -198,7 +216,7 @@ A **semi-monocoque structure** is the standard aerospace architecture for wings 
 
 $$\mathbf{K}_p = \frac{G t}{L} \begin{bmatrix} 1 & -1 & -2\Omega \\ -1 & 1 & 2\Omega \\ -2\Omega & 2\Omega & 4\Omega^2 \end{bmatrix}, \qquad \mathbf{K}\,\begin{bmatrix} \mathbf{w} \\ \dot{\theta} \end{bmatrix} = \begin{bmatrix} \frac{T_x}{J_y}\mathbf{S}_y + \frac{T_y}{J_x}\mathbf{S}_x \\ M_z \end{bmatrix}$$
 
-Solving this linear system directly recovers closed-cell Bredt-Batho shear flows $q_j$ across multi-cell wing boxes under combined transverse shear $(T_x, T_y)$ and torsion $(M_z)$.
+Solving this linear system directly recovers closed-cell shear flows $q_j$ across multi-cell wing boxes under combined transverse shear $(T_x, T_y)$ and torsion $(M_z)$.
 
 <figure class="fig-medium">
   <img src="/images/projects/solvers/pystruct_monocoque.svg" alt="pyStruct semi-monocoque 2-cell wing-box shear flow solution" />
@@ -227,7 +245,7 @@ Solving this linear system directly recovers closed-cell Bredt-Batho shear flows
 
 ---
 
-## 6. `hyShock++`: Post-Shock Thermochemical Relaxation Solver (`Python` · `Mutation++`)
+## 6. `HyShock++`: Post-Shock Thermochemical Relaxation Solver (`Python` · `Mutation++`)
 
 A 1D reacting Euler solver analyzing high-temperature thermochemical non-equilibrium in the relaxation zone behind a normal hypersonic shock wave, coupled directly to the **Mutation++** thermochemical library. ([GitHub Repository](https://github.com/omarkahol/hyShockpp))
 
